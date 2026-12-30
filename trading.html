@@ -193,63 +193,67 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
 
 /* AUREX live market terminal — public Binance Spot market streams */
 (function(){
- const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
- if(!$('#aurex-live-chart'))return;
+ const q=s=>document.querySelector(s), qa=s=>[...document.querySelectorAll(s)];
+ if(!q('#aurex-live-chart'))return;
  const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];
- let activeSymbol='BTCUSDT',interval='1m',socket=null,tradeSocket=null,reconnectTimer=null,chart=null,candleSeries=null,tradeRows=[];
+ let activeSymbol='BTCUSDT',interval='1m',tickerSocket=null,streamSocket=null,reconnectTimer=null,chart=null,candleSeries=null,tradeRows=[];
  const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
  const priceFmt=n=>Number(n)>=100?fmt(n,2):Number(n)>=1?fmt(n,3):fmt(n,5);
- const status=(ok,msg)=>{const el=$('#market-status');el.textContent=msg;$('#market-dot').parentElement.classList.toggle('connected',ok);};
+ const money=n=>'$'+priceFmt(n);
+ const status=(ok,msg)=>{q('#market-status').textContent=msg;q('#market-dot').parentElement.classList.toggle('connected',ok)};
  function initChart(){
-  if(!window.LightweightCharts){$('#aurex-live-chart').innerHTML='<div class="feed-empty">Chart library could not be loaded. Live prices and trades may still appear.</div>';return}
-  chart=LightweightCharts.createChart($('#aurex-live-chart'),{width:$('#aurex-live-chart').clientWidth,height:360,layout:{background:{color:'#11121a'},textColor:'#9da1ad'},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:false},crosshair:{mode:0},handleScroll:true,handleScale:true});
-  candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#65d5a1',downColor:'#f07889',borderUpColor:'#65d5a1',borderDownColor:'#f07889',wickUpColor:'#65d5a1',wickDownColor:'#f07889'});
-  new ResizeObserver(()=>chart.applyOptions({width:$('#aurex-live-chart').clientWidth})).observe($('#aurex-live-chart'));
-  loadCandles();
+  const host=q('#aurex-live-chart');
+  if(!window.LightweightCharts){host.innerHTML='<div class="feed-empty">Chart library unavailable. Reload to retry.</div>';return}
+  try{
+   chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:360,layout:{background:{color:'#11121a'},textColor:'#9da1ad'},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:false},crosshair:{mode:0},handleScroll:true,handleScale:true});
+   candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#65d5a1',downColor:'#f07889',borderUpColor:'#65d5a1',borderDownColor:'#f07889',wickUpColor:'#65d5a1',wickDownColor:'#f07889'});
+   if(window.ResizeObserver)new ResizeObserver(()=>chart&&chart.applyOptions({width:host.clientWidth})).observe(host);
+   loadCandles();
+  }catch(err){console.error('AUREX chart initialisation failed',err);host.innerHTML='<div class="feed-empty">Chart could not initialise. See browser console for details.</div>'}
  }
  async function loadCandles(){
   if(!candleSeries)return;
-  try{const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+activeSymbol+'&interval='+interval+'&limit=240');if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();candleSeries.setData(rows.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));chart.timeScale().fitContent()}catch(e){console.warn('AUREX candle history:',e)}
+  try{
+   const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+activeSymbol+'&interval='+interval+'&limit=240');
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const rows=await r.json();
+   candleSeries.setData(rows.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));
+   chart.timeScale().fitContent();
+  }catch(e){
+   console.warn('AUREX candle history primary endpoint failed; trying market-data mirror',e);
+   try{const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+activeSymbol+'&interval='+interval+'&limit=240');if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();candleSeries.setData(rows.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));chart.timeScale().fitContent()}catch(err){console.error('AUREX candle history unavailable',err)}
+  }
  }
  function connectTicker(){
-  if(socket)socket.close();
-  socket=new WebSocket('wss://data-stream.binance.vision/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
-  socket.onopen=()=>status(true,'Connected · Binance Spot');
-  socket.onmessage=e=>{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;const sym=d.s,price=+d.c,change=+d.P;
-   const p=$('#price-'+sym),ch=$('#change-'+sym);if(p)p.textContent='+priceFmt(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}
-   if(sym===activeSymbol){$('#chart-price').textContent='+priceFmt(price);$('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';$('#chart-change').className=change>=0?'positive':'negative';$('#chart-high').textContent='+priceFmt(d.h);$('#chart-low').textContent='+priceFmt(d.l)}
-   $('#market-updated').textContent='Last update '+new Date(d.E).toLocaleTimeString();
-  };
-  socket.onclose=()=>{status(false,'Reconnecting to market…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,2500)};
-  socket.onerror=()=>status(false,'Market connection interrupted');
+  try{if(tickerSocket)tickerSocket.close();tickerSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
+   tickerSocket.onopen=()=>status(true,'Connected · Binance Spot');
+   tickerSocket.onmessage=e=>{try{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;const sym=d.s,price=+d.c,change=+d.P;const p=q('#price-'+sym),ch=q('#change-'+sym);if(p)p.textContent=money(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}if(sym===activeSymbol){q('#chart-price').textContent=money(price);q('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';q('#chart-change').className=change>=0?'positive':'negative';q('#chart-high').textContent=money(d.h);q('#chart-low').textContent=money(d.l)}q('#market-updated').textContent='Last update '+new Date(d.E).toLocaleTimeString()}catch(err){console.warn('Ticker message error',err)}};
+   tickerSocket.onclose=()=>{status(false,'Reconnecting to market…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,4000)};
+   tickerSocket.onerror=()=>status(false,'Market connection interrupted');
+  }catch(err){status(false,'Market stream unavailable');console.error(err)}
  }
  function connectChartStream(){
-  if(tradeSocket)tradeSocket.close();
-  const streams=activeSymbol.toLowerCase()+'@kline_'+interval+'/'+activeSymbol.toLowerCase()+'@aggTrade';
-  tradeSocket=new WebSocket('wss://data-stream.binance.vision/stream?streams='+streams);
-  tradeSocket.onmessage=e=>{const d=JSON.parse(e.data),v=d.data;if(!v)return;
-   if(v.e==='kline'&&candleSeries){const k=v.k;candleSeries.update({time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c})}
-   if(v.e==='aggTrade'&&v.s===activeSymbol){const buy=!v.m,qty=+v.q,px=+v.p;tradeRows.unshift({buy,qty,px,time:v.T});tradeRows=tradeRows.slice(0,30);renderTrades()}
-  };
-  tradeSocket.onclose=()=>{};
+  try{if(streamSocket)streamSocket.close();const streams=activeSymbol.toLowerCase()+'@kline_'+interval+'/'+activeSymbol.toLowerCase()+'@aggTrade';streamSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+streams);
+   streamSocket.onopen=()=>{if(tickerSocket&&tickerSocket.readyState===WebSocket.OPEN)status(true,'Connected · Binance Spot')};
+   streamSocket.onmessage=e=>{try{const pack=JSON.parse(e.data),v=pack.data;if(!v)return;if(v.e==='kline'&&candleSeries){const k=v.k;candleSeries.update({time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c})}if(v.e==='aggTrade'&&v.s===activeSymbol){tradeRows.unshift({buy:!v.m,qty:+v.q,px:+v.p,time:v.T});tradeRows=tradeRows.slice(0,30);renderTrades()}}catch(err){console.warn('Trade stream message error',err)}};
+   streamSocket.onclose=()=>{};
+  }catch(err){console.error('AUREX trade stream unavailable',err)}
  }
- function renderTrades(){
-  $('#live-trades').innerHTML=tradeRows.map(t=>'<div class="trade-row"><b class="'+(t.buy?'buy':'sell')+'">+priceFmt(t.px)+'</b><span>'+fmt(t.qty,4)+'</span><span>'+new Date(t.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</span></div>').join('');
- }
+ function renderTrades(){q('#live-trades').innerHTML=tradeRows.map(t=>'<div class="trade-row"><b class="'+(t.buy?'buy':'sell')+'">'+money(t.px)+'</b><span>'+fmt(t.qty,4)+'</span><span>'+new Date(t.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</span></div>').join('')||'<div class="feed-empty">Waiting for public trades…</div>'}
  async function loadScanner(){
-  try{const r=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr');if(!r.ok)throw Error('scanner unavailable');const rows=await r.json();const top=rows.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,8);
-   $('#market-ranking').innerHTML=top.map(x=>'<tr data-symbol="'+x.symbol+'"><td>'+x.symbol.replace('USDT','')+' / USDT</td><td>+priceFmt(x.lastPrice)+'</td><td class="'+(+x.priceChangePercent>=0?'positive':'negative')+'">'+(+x.priceChangePercent>=0?'+':'')+fmt(x.priceChangePercent,2)+'%</td><td>+fmt(+x.quoteVolume/1e6,2)+'M</td></tr>').join('');
-   $('#market-ranking tr[data-symbol]').forEach(tr=>tr.addEventListener('click',()=>selectSymbol(tr.dataset.symbol)));
-  }catch(e){$('#market-ranking').innerHTML='<tr><td colspan="4">Market scanner temporarily unavailable. Live chart and tickers are separate feeds.</td></tr>'}
+  try{
+   const r=await fetch('https://api.binance.com/api/v3/ticker/24hr');if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();
+   const top=rows.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,8);
+   q('#market-ranking').innerHTML=top.map(x=>'<tr data-symbol="'+x.symbol+'"><td>'+x.symbol.replace('USDT','')+' / USDT</td><td>'+money(x.lastPrice)+'</td><td class="'+(+x.priceChangePercent>=0?'positive':'negative')+'">'+(+x.priceChangePercent>=0?'+':'')+fmt(x.priceChangePercent,2)+'%</td><td>'+money(+x.quoteVolume/1e6)+'M</td></tr>').join('');
+   qa('#market-ranking tr[data-symbol]').forEach(tr=>tr.addEventListener('click',()=>selectSymbol(tr.dataset.symbol)));
+  }catch(e){
+   try{const r=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr');if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();const top=rows.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,8);q('#market-ranking').innerHTML=top.map(x=>'<tr data-symbol="'+x.symbol+'"><td>'+x.symbol.replace('USDT','')+' / USDT</td><td>'+money(x.lastPrice)+'</td><td class="'+(+x.priceChangePercent>=0?'positive':'negative')+'">'+(+x.priceChangePercent>=0?'+':'')+fmt(x.priceChangePercent,2)+'%</td><td>'+money(+x.quoteVolume/1e6)+'M</td></tr>').join('');qa('#market-ranking tr[data-symbol]').forEach(tr=>tr.addEventListener('click',()=>selectSymbol(tr.dataset.symbol)))}catch(err){q('#market-ranking').innerHTML='<tr><td colspan="4">Market scanner temporarily unavailable.</td></tr>'}
+  }
  }
- function selectSymbol(sym){
-  activeSymbol=sym;$('.ticker-card').forEach(x=>x.classList.toggle('active',x.dataset.symbol===sym));$('#chart-symbol').textContent=sym.replace('USDT',' / USDT');tradeRows=[];renderTrades();loadCandles();connectChartStream();
-  $('.ticker-card').forEach(x=>{if(x.dataset.symbol===sym)x.classList.add('active')});
- }
- $('.ticker-card').forEach(x=>x.addEventListener('click',()=>selectSymbol(x.dataset.symbol)));
- $('.intervals button').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;$('.intervals button').forEach(x=>x.classList.toggle('selected',x===b));loadCandles();connectChartStream()}));
- if(window.LightweightCharts)initChart();else window.addEventListener('load',initChart,{once:true});
- connectTicker();connectChartStream();loadScanner();setInterval(loadScanner,60000);
+ function selectSymbol(sym){activeSymbol=sym;qa('.ticker-card').forEach(x=>x.classList.toggle('active',x.dataset.symbol===sym));q('#chart-symbol').textContent=sym.replace('USDT',' / USDT');tradeRows=[];renderTrades();loadCandles();connectChartStream()}
+ qa('.ticker-card').forEach(x=>x.addEventListener('click',()=>selectSymbol(x.dataset.symbol)));
+ qa('.intervals button').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;qa('.intervals button').forEach(x=>x.classList.toggle('selected',x===b));loadCandles();connectChartStream()}));
+ initChart();connectTicker();connectChartStream();loadScanner();setInterval(loadScanner,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCandles();loadScanner()}});
 })();
 
