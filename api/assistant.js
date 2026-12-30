@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const key = process.env.OPENAI_API_KEY;
-  if (!key) return res.status(503).json({ error: "Assistant is not configured yet. Add OPENAI_API_KEY in Vercel project environment variables." });
+  if (!key) return res.status(503).json({ error: "Missing OPENAI_API_KEY: add this environment variable in Vercel → Project Settings → Environment Variables, then redeploy." });
   const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
   const safe = messages.slice(-12).filter(m => ["user","assistant"].includes(m?.role) && typeof m?.content === "string").map(m => ({ role:m.role, content:m.content.slice(0,1200) }));
   if (!safe.length || safe[safe.length-1].role !== "user") return res.status(400).json({ error:"A user message is required." });
@@ -24,7 +24,7 @@ module.exports = async (req, res) => {
     const data = await upstream.json();
     if (!upstream.ok) {
       console.error("OpenAI assistant error", upstream.status, data?.error?.message);
-      return res.status(502).json({ error:"The assistant service could not answer right now." });
+      return res.status(502).json({ error: data?.error?.message || "OpenAI rejected the request. Check API key, billing, model access and project limits in the OpenAI Platform." });
     }
     const reply = (data.output || []).flatMap(item => item.type === "message" ? (item.content || []).filter(c => c.type === "output_text").map(c => c.text) : []).join("\n").trim();
     if (!reply) return res.status(502).json({ error:"The assistant returned an empty response." });
