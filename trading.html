@@ -414,87 +414,116 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  switchType('crypto');renderAccount();setSide('buy');
 })();
 
-/* Paper simulator live chart and AUREX AI learning coach */
+/* AUREX simulator chart + contextual AI coach */
 (function(){
- const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
  if(!$('#paper-asset-chart'))return;
  let paperChart=null,paperLine=null,paperWindow=10,chartPoints=[],chartSocket=null,chartTimer=null,coachBusy=false;
- const priceNow=()=>selected?price(selected):0;
- const f=n=>'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  function initPaperChart(){
-  if(!window.LightweightCharts){$('#paper-asset-chart').innerHTML='<div class="paper-empty">Chart library unavailable.</div>';return}
   const host=$('#paper-asset-chart');
+  if(!window.LightweightCharts){host.innerHTML='<div class="paper-empty">Chart library failed to load. Reload the page to retry.</div>';return}
   paperChart=LightweightCharts.createChart(host,{width:host.clientWidth,height:270,layout:{background:{color:'#0d0e15'},textColor:'#9195a2'},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#30303c'},timeScale:{borderColor:'#30303c',timeVisible:true,secondsVisible:true},crosshair:{mode:0},handleScroll:true,handleScale:true});
   paperLine=paperChart.addSeries(LightweightCharts.LineSeries,{color:'#b8a0ff',lineWidth:2,priceLineVisible:true,lastValueVisible:true});
   if(window.ResizeObserver)new ResizeObserver(()=>paperChart&&paperChart.applyOptions({width:host.clientWidth})).observe(host);
-  seedPaperChart();
  }
- function setPaperChartWindow(){
-  if(!paperChart||!chartPoints.length)return;
-  const end=chartPoints[chartPoints.length-1].time,start=end-paperWindow;
-  const visible=chartPoints.filter(p=>p.time>=start);
-  if(visible.length>1)paperChart.timeScale().setVisibleRange({from:visible[0].time,to:end});
- }
- function addPaperPoint(p,reset=false){
-  if(!paperLine||!Number.isFinite(p)||p<=0)return;
-  const now=Math.floor(Date.now()/1000),last=chartPoints[chartPoints.length-1];
-  if(last&&last.time===now){last.value=p;paperLine.update({time:now,value:p})}
-  else{chartPoints.push({time:now,value:p});if(chartPoints.length>900)chartPoints=chartPoints.slice(-900);paperLine.update({time:now,value:p})}
-  $('#paper-chart-last').textContent=f(p);$('#paper-price').textContent=f(p);
+ function addPoint(time,value){
+  if(!paperLine||!Number.isFinite(value)||value<=0)return;
+  const p={time:Math.floor(time),value};
+  const last=chartPoints[chartPoints.length-1];
+  if(last&&last.time===p.time){last.value=value;paperLine.update(p)}
+  else{chartPoints.push(p);chartPoints=chartPoints.slice(-1200);paperLine.update(p)}
+  const now=chartPoints[chartPoints.length-1].time;
   const first=chartPoints.find(x=>x.time>=now-paperWindow)||chartPoints[0];
-  if(first){const ch=(p/first.value-1)*100;$('#paper-chart-change').textContent=(ch>=0?'+':'')+ch.toFixed(3)+'%';$('#paper-chart-change').className=ch>=0?'positive':'negative'}
-  if(reset)setPaperChartWindow();
+  $('#paper-chart-last').textContent=money(value);
+  if(first){const pct=(value/first.value-1)*100;$('#paper-chart-change').textContent=(pct>=0?'+':'')+pct.toFixed(3)+'%';$('#paper-chart-change').className=pct>=0?'positive':'negative'}
+  const visible=chartPoints.filter(x=>x.time>=now-paperWindow);
+  if(visible.length>=2)paperChart.timeScale().setVisibleRange({from:visible[0].time,to:Math.max(now,visible[0].time+1)});
  }
- async function seedPaperChart(){
+ async function seedChart(){
   if(!selected||!paperLine)return;
-  chartPoints=[];paperLine.setData([]);
-  try{
-   if(type==='crypto'){
-    const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+encodeURIComponent(selected.id)+'&interval=1m&limit=60');
-    if(!r.ok)throw Error('chart history unavailable');
-    const rows=await r.json();const points=rows.map(x=>({time:Math.floor(x[0]/1000),value:+x[4]}));
-    chartPoints=points;paperLine.setData(points);paperChart.timeScale().fitContent();setPaperChartWindow();
-   }else{
-    const r=await fetch('/api/market-history?symbol='+encodeURIComponent(selected.id.replace('STOCK:','')));
-    if(!r.ok)throw Error('stock history unavailable');
-    const d=await r.json();const points=(d.points||[]).map(x=>({time:x.time,value:x.price}));chartPoints=points;paperLine.setData(points);paperChart.timeScale().fitContent();setPaperChartWindow();
-   }
-   $('#paper-chart-feed').textContent=type==='crypto'?'Binance Spot · live stream':'Stock quote · delayed';
-  }catch(err){console.warn('Paper chart history',err);const p=priceNow();if(p){chartPoints=[{time:Math.floor(Date.now()/1000),value:p}];paperLine.setData(chartPoints)}$('#paper-chart-feed').textContent='Live updates · history limited'}
-  if(priceNow())addPaperPoint(priceNow(),true);
- }
- function startPaperChartStream(){
   if(chartSocket){chartSocket.close();chartSocket=null}clearInterval(chartTimer);
-  if(!selected)return;
-  if(type==='crypto'){
-   chartSocket=new WebSocket('wss://stream.binance.com:9443/ws/'+selected.id.toLowerCase()+'@trade');
-   chartSocket.onmessage=e=>{try{const d=JSON.parse(e.data);addPaperPoint(+d.p)}catch(err){}};
-   chartSocket.onclose=()=>{$('#paper-chart-feed').textContent='Reconnecting…'};
-   chartSocket.onerror=()=>$('#paper-chart-feed').textContent='Stream interrupted';
+  chartPoints=[];paperLine.setData([]);
+  const asset=selected,assetType=type;
+  $('#paper-chart-title').textContent=asset.symbol;
+  $('#paper-chart-feed').textContent='Loading chart…';
+  try{
+   let points=[];
+   if(assetType==='crypto'){
+    const r=await fetch('https://api.binance.com/api/v3/aggTrades?symbol='+encodeURIComponent(asset.id)+'&limit=1000');
+    if(!r.ok)throw Error('Binance trade history unavailable');
+    const rows=await r.json();points=rows.map(x=>({time:Math.floor(x.T/1000),value:+x.p}));
+    $('#paper-chart-feed').textContent='Binance Spot · live trades';
+   }else{
+    const r=await fetch('/api/market-history?symbol='+encodeURIComponent(asset.id.replace('STOCK:','')));
+    if(!r.ok)throw Error('Stock history endpoint unavailable');
+    const d=await r.json();points=(d.points||[]).map(x=>({time:x.time,value:x.price}));
+    $('#paper-chart-feed').textContent='Stock history · quote refresh';
+   }
+   chartPoints=points.filter(x=>Number.isFinite(x.value)&&x.value>0).slice(-1200);
+   if(chartPoints.length)paperLine.setData(chartPoints);
+   else throw Error('No chart points returned');
+  }catch(err){
+   console.warn('AUREX simulator chart history:',err);
+   const p=prices[asset.id]||asset.price||0;
+   if(p){chartPoints=[{time:Math.floor(Date.now()/1000),value:p}];paperLine.setData(chartPoints)}
+   $('#paper-chart-feed').textContent='History unavailable · showing latest quote only';
+  }
+  const current=prices[asset.id]||asset.price||0;
+  if(current)addPoint(Math.floor(Date.now()/1000),current);
+  const now=chartPoints.length?chartPoints[chartPoints.length-1].time:Math.floor(Date.now()/1000);
+  const visible=chartPoints.filter(x=>x.time>=now-paperWindow);
+  if(visible.length>=2)paperChart.timeScale().setVisibleRange({from:visible[0].time,to:Math.max(now,visible[0].time+1)});
+  else paperChart.timeScale().fitContent();
+  if(assetType==='crypto'){
+   try{
+    chartSocket=new WebSocket('wss://stream.binance.com:9443/ws/'+asset.id.toLowerCase()+'@trade');
+    chartSocket.onmessage=e=>{try{const d=JSON.parse(e.data);if(selected&&selected.id===asset.id){prices[asset.id]=+d.p;addPoint(d.T/1000,+d.p);renderAssets();renderAccount();$('#paper-price').textContent=money(+d.p);updateEstimate()}}catch(err){}};
+    chartSocket.onclose=()=>{if(selected&&selected.id===asset.id)$('#paper-chart-feed').textContent='Live stream disconnected · reconnect on asset change'};
+    chartSocket.onerror=()=>$('#paper-chart-feed').textContent='Live stream error';
+   }catch(err){$('#paper-chart-feed').textContent='Live stream unavailable'}
   }else{
-   chartTimer=setInterval(async()=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(selected.id.replace('STOCK:','')));if(!r.ok)throw Error();const d=await r.json();prices[selected.id]=d.price;addPaperPoint(d.price);renderAccount();$('#paper-chart-feed').textContent='Quote polling · approx. 15s'}catch(e){$('#paper-chart-feed').textContent='Quote unavailable'}},15000);
+   chartTimer=setInterval(async()=>{if(!selected||selected.id!==asset.id)return;try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(asset.id.replace('STOCK:','')));if(!r.ok)throw Error();const d=await r.json();prices[asset.id]=d.price;addPoint(Math.floor(Date.now()/1000),d.price);renderAssets();renderAccount();$('#paper-price').textContent=money(d.price);updateEstimate();$('#paper-chart-feed').textContent='Stock quote · refreshed about every 15s'}catch(e){$('#paper-chart-feed').textContent='Stock quote temporarily unavailable'}},15000);
   }
  }
- function refreshPaperChart(){if(paperChart&&selected){$('#paper-chart-title').textContent=selected.symbol;seedPaperChart();startPaperChartStream()}}
- function pushCoach(role,message){
-  const el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=message;$('#paper-coach-messages').appendChild(el);$('#paper-coach-messages').scrollTop=$('#paper-coach-messages').scrollHeight;
+ function pushCoach(role,message){const el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=message;$('#paper-coach-messages').appendChild(el);$('#paper-coach-messages').scrollTop=$('#paper-coach-messages').scrollHeight}
+ function coachContext(){
+  const qty=Number($('#paper-quantity').value)||0,p=selected?(prices[selected.id]||selected.price||0):0;
+  const h=selected?account.holdings[selected.id]:null;
+  return 'CURRENT AUREX SIMULATOR STATE (use this to guide the user through the exact next step): asset='+(selected?selected.symbol:'none')+'; latest displayed price='+money(p)+'; order side='+side+'; quantity input='+qty+'; estimated order value='+money(qty*p)+'; virtual cash='+money(account.cash)+'; selected asset holding='+(h?JSON.stringify({quantity:h.qty,averagePrice:h.avg}):'none')+'; portfolio assets='+Object.keys(account.holdings).length+'; chart window='+paperWindow+' seconds. Give concise step-by-step guidance based on this state. Never place an order yourself. Never provide personalised investment recommendations, price predictions or guaranteed outcomes.';
  }
  async function askCoach(message){
-  if(coachBusy||!message.trim())return;coachBusy=true;pushCoach('user',message);const btn=$('#paper-coach-form button');btn.disabled=true;btn.textContent='…';
-  const context='AUREX paper trading simulator state: selected asset '+(selected?selected.symbol:'none')+', current displayed price '+(selected?f(priceNow()):'unavailable')+', order side '+side+', virtual cash '+f(account.cash)+', holdings '+JSON.stringify(Object.fromEntries(Object.entries(account.holdings).map(([k,v])=>[k,{quantity:v.qty,averagePrice:v.avg}]))).slice(0,1200)+'. Chart visible window '+paperWindow+' seconds. Explain simulator steps and general trading concepts. Never give personalised investment recommendations or claim guaranteed outcomes.';
-  try{const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:context+'\\nUser question: '+message}]})});const d=await r.json();if(!r.ok)throw Error(d.error||'Assistant unavailable');pushCoach('assistant',d.reply)}
-  catch(e){pushCoach('assistant','I could not reach the AI service right now. You can still use the simulator: choose an asset, select Buy or Sell, enter a quantity and review the estimated order value before confirming.')}
+  if(coachBusy||!message.trim())return;coachBusy=true;pushCoach('user',message);
+  const btn=$('#paper-coach-form button');btn.disabled=true;btn.textContent='…';
+  try{
+   const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:coachContext()+'\nUser question: '+message}]})});
+   const d=await r.json();if(!r.ok)throw Error(d.error||'AI service unavailable');pushCoach('assistant',d.reply);
+  }catch(e){pushCoach('assistant','The AI guide is temporarily unavailable. You can still practice: select an asset, choose Buy or Sell, enter the quantity, check the estimated value and available cash, then confirm the simulated order.')}
   finally{coachBusy=false;btn.disabled=false;btn.textContent='Send ↗'}
  }
+ function autoGuide(){
+  if(coachBusy)return;
+  const qty=Number($('#paper-quantity').value)||0;
+  let msg='';
+  if(!selected)msg='Guide me: I have not selected an asset yet. What should I do first?';
+  else if(!qty)msg='Guide me through the next step. I selected '+selected.symbol+' at '+money(prices[selected.id]||selected.price||0)+'. What should I check before entering a quantity?';
+  else if(side==='buy'&&qty*(prices[selected.id]||selected.price||0)>account.cash)msg='My simulated buy order is larger than my available virtual cash. Explain how to adjust it.';
+  else if(side==='sell'&&(!account.holdings[selected.id]||qty>account.holdings[selected.id].qty))msg='My sell quantity exceeds my current virtual holding. Explain what I should change.';
+  else msg='I am preparing a simulated '+side+' of '+qty+' '+selected.symbol+'. The estimated value is '+money(qty*(prices[selected.id]||selected.price||0))+'. Walk me through the final checks before I place it.';
+  askCoach(msg);
+ }
  $('#paper-coach-form').addEventListener('submit',e=>{e.preventDefault();const input=$('#paper-coach-input'),msg=input.value.trim();if(msg){input.value='';askCoach(msg)}});
- $('[data-coach-prompt]').forEach(b=>b.addEventListener('click',()=>askCoach(b.dataset.coachPrompt)));
- $('[data-paper-window]').forEach(b=>b.addEventListener('click',()=>{paperWindow=Number(b.dataset.paperWindow);$('[data-paper-window]').forEach(x=>x.classList.toggle('active',x===b));setPaperChartWindow()}));
+ $$('[data-coach-prompt]').forEach(b=>b.addEventListener('click',()=>askCoach(b.dataset.coachPrompt)));
+ $$('[data-paper-window]').forEach(b=>b.addEventListener('click',()=>{paperWindow=Number(b.dataset.paperWindow);$$('[data-paper-window]').forEach(x=>x.classList.toggle('active',x===b));if(chartPoints.length){const end=chartPoints[chartPoints.length-1].time,vis=chartPoints.filter(x=>x.time>=end-paperWindow);if(vis.length>=2)paperChart.timeScale().setVisibleRange({from:vis[0].time,to:Math.max(end,vis[0].time+1)})}}));
  const originalSelectAsset=selectAsset;
- selectAsset=function(id){originalSelectAsset(id);refreshPaperChart()};
+ selectAsset=function(id){originalSelectAsset(id);seedChart();autoGuide()};
  const originalSwitchType=switchType;
- switchType=async function(next){await originalSwitchType(next);refreshPaperChart()};
+ switchType=async function(next){await originalSwitchType(next);if(selected)seedChart();autoGuide()};
+ const originalUpdateEstimate=updateEstimate;
+ updateEstimate=function(){originalUpdateEstimate();if($('#paper-coach-messages')){const qty=Number($('#paper-quantity').value)||0;$('#paper-hint').textContent=selected?'AUREX AI can explain this order. Estimated value: '+money(qty*(prices[selected.id]||selected.price||0))+'. Review the quote before confirming.':'Select an asset to begin.'}};
+ const originalPlaceOrder=placeOrder;
+ placeOrder=function(){originalPlaceOrder();autoGuide()};
  initPaperChart();
- const oldInit=window.addEventListener;
- setTimeout(()=>refreshPaperChart(),900);
+ setTimeout(()=>{if(selected){seedChart();autoGuide()}},1200);
 })();
 </script></body></html>
