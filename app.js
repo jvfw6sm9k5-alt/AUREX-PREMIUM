@@ -116,33 +116,46 @@ forgot.addEventListener("click",async()=>{if(!aurexAuth){authMsg(authT("error"),
 document.getElementById("auth-signout").addEventListener("click",async()=>{if(!aurexAuth)return;const {error}=await aurexAuth.auth.signOut();if(error){authMsg(authT("error"),"error");return}authUser.hidden=true;authSetMode("login")});
 const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")window.setLanguage=function(lang){oldSetLanguage(lang);authRender()};authInit();
 
-/* AUREX motion direction — cinematic scroll experience */
+
+/* AUREX motion system v2 — inertia + scroll choreography */
 (function(){
  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- const header=document.querySelector(".header");
- const progress=document.querySelector(".aurex-progress")||document.createElement("div");
- progress.className="aurex-progress";if(!progress.isConnected)document.body.appendChild(progress);
- const glow=document.createElement("div");glow.className="pointer-glow";document.body.appendChild(glow);
- const revealSelectors=[".academy-card",".experience-tile",".price-card",".support-option",".result-card",".results-quote",".support-panel",".portal-inner",".feature-visual",".feature-copy",".manifesto-grid > *",".stat-strip > *",".section-head",".experience-head",".faq-intro",".faq-list details",".closing-cta > *"];
- if(!reduce&&"IntersectionObserver" in window){
-  document.documentElement.classList.add("cinematic-motion");
-  revealSelectors.forEach(sel=>document.querySelectorAll(sel).forEach((el,i)=>{el.classList.add("cinema-reveal");el.style.setProperty("--cinema-delay",(i%4)*105+"ms")}));
-  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("cinema-in");io.unobserve(e.target)}}),{threshold:.06,rootMargin:"0px 0px -3% 0px"});
-  document.querySelectorAll(".cinema-reveal").forEach(el=>io.observe(el));
+ if(reduce)return;
+ let lenis=null;
+ if(window.Lenis){
+  lenis=new Lenis({duration:1.25,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true,wheelMultiplier:.9,touchMultiplier:1.15,orientation:"vertical",gestureOrientation:"vertical"});
+  function raf(time){lenis.raf(time);requestAnimationFrame(raf)}requestAnimationFrame(raf);
+  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}
  }
- const cards=document.querySelectorAll(".academy-card,.price-card,.experience-tile,.result-card");
- if(!reduce&&window.matchMedia("(pointer:fine)").matches){
-  cards.forEach(card=>{card.addEventListener("pointermove",e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;card.style.setProperty("--mx",(x*100)+"%");card.style.setProperty("--my",(y*100)+"%");card.style.setProperty("--tilt-x",((.5-y)*3)+"deg");card.style.setProperty("--tilt-y",((x-.5)*3)+"deg")});card.addEventListener("pointerleave",()=>{card.style.setProperty("--tilt-x","0deg");card.style.setProperty("--tilt-y","0deg")})});
-  window.addEventListener("pointermove",e=>{glow.style.setProperty("--px",e.clientX+"px");glow.style.setProperty("--py",e.clientY+"px")},{passive:true});
+ if(!window.gsap||!window.ScrollTrigger)return;
+ gsap.registerPlugin(ScrollTrigger);
+ const q=s=>gsap.utils.toArray(s);
+ // Word-by-word reveal: editorial kinetic typography rather than simple fade-ins.
+ q(".hero h1,.manifesto h2,.section-head h2,.experience-head h2,.feature-copy h2,.results-head h2,.faq-intro h2,.closing-cta h2").forEach(el=>{
+  const raw=el.innerHTML;
+  const wrap=document.createElement("div");wrap.innerHTML=raw;
+  const walker=document.createTreeWalker(wrap,NodeFilter.SHOW_TEXT);let node,parts=[];
+  while(node=walker.nextNode()){const words=node.textContent.split(/(\s+)/);const frag=document.createDocumentFragment();words.forEach(w=>{if(!w.trim()){frag.append(document.createTextNode(w));return}const s=document.createElement("span");s.className="kinetic-word";s.textContent=w;frag.append(s);parts.push(s)});node.parentNode.replaceChild(frag,node)}
+  el.innerHTML=wrap.innerHTML;
+  gsap.fromTo(el.querySelectorAll(".kinetic-word"),{yPercent:115,opacity:0,rotate:2},{yPercent:0,opacity:1,rotate:0,duration:1.05,ease:"power4.out",stagger:.055,scrollTrigger:{trigger:el,start:"top 88%",once:true}});
+ });
+ // Scroll-linked image and visual depth.
+ q(".academy-art,.feature-visual,.results-quote,.portal-inner").forEach(el=>{
+  gsap.fromTo(el,{y:55,scale:.94},{y:0,scale:1,ease:"none",scrollTrigger:{trigger:el,start:"top 95%",end:"top 35%",scrub:1.1}});
+ });
+ // Sections move at different rates for layered depth.
+ q(".hero-emblem,.hero-orbit").forEach((el,i)=>gsap.to(el,{y:i%2?150:-95,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:1.4}}));
+ // Cards lift in sequence with a restrained overshoot.
+ [".academy-card",".experience-tile",".price-card",".faq-list details"].forEach(sel=>{
+  q(sel).forEach((el,i)=>gsap.fromTo(el,{y:65,opacity:0},{y:0,opacity:1,duration:.9,ease:"power3.out",delay:(i%3)*.08,scrollTrigger:{trigger:el,start:"top 92%",once:true}}));
+ });
+ // Headline phrase changes character-by-character, inspired by the reference hero.
+ const heroAccent=document.querySelector(".hero h1 em");
+ if(heroAccent){
+  const phrases=["your next asset.","your next advantage.","your next opportunity."];
+  let idx=0;
+  const change=()=>{const next=phrases[(idx+1)%phrases.length];idx++;let n=0;const old=heroAccent.textContent;const timer=setInterval(()=>{n++;heroAccent.textContent=old.slice(0,Math.max(0,old.length-n))+(next.slice(0,n));if(n>=Math.max(old.length,next.length)){clearInterval(timer);heroAccent.textContent=next}},34)};
+  setInterval(change,4200);
  }
- let busy=false;
- function paint(){
-  const y=window.scrollY||0,max=document.documentElement.scrollHeight-window.innerHeight;
-  progress.style.transform="scaleX("+(max>0?Math.min(1,y/max):0)+")";
-  if(header)header.classList.toggle("is-scrolled",y>30);
-  if(!reduce){document.querySelectorAll(".hero-orbit,.hero-emblem").forEach((el,i)=>el.style.setProperty("--parallax",(y*(i===1?.13:.07))+"px"))}
-  busy=false;
- }
- window.addEventListener("scroll",()=>{if(!busy){busy=true;requestAnimationFrame(paint)}},{passive:true});
- window.addEventListener("resize",paint,{passive:true});paint();
+ window.addEventListener("beforeunload",()=>lenis?.destroy(),{once:true});
 })();
