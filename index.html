@@ -138,6 +138,76 @@
   <script src="app.js"></script>
 
 <script>
+/* Reliable homepage Ask AUREX AI bootstrap — independent of the main app bundle. */
+(function () {
+  function initAurexHomeChat() {
+    const panel = document.getElementById("ax-chat-panel");
+    const toggle = document.getElementById("ax-chat-toggle");
+    const close = document.getElementById("ax-chat-close");
+    const form = document.getElementById("ax-chat-form");
+    const input = document.getElementById("ax-chat-input");
+    const messages = document.getElementById("ax-chat-messages");
+    if (!panel || !toggle || !close || !form || !input || !messages || toggle.dataset.chatReady === "1") return;
+    toggle.dataset.chatReady = "1";
+    const send = form.querySelector('button[type="submit"]');
+    const history = [];
+    const open = () => { panel.hidden = false; panel.removeAttribute("hidden"); toggle.setAttribute("aria-expanded", "true"); input.focus(); };
+    const shut = () => { panel.hidden = true; toggle.setAttribute("aria-expanded", "false"); };
+    const add = (value, role) => {
+      const node = document.createElement("div");
+      node.className = "ax-chat-message " + (role === "user" ? "ax-user" : "ax-bot");
+      node.textContent = value;
+      messages.appendChild(node);
+      messages.scrollTop = messages.scrollHeight;
+      return node;
+    };
+    toggle.addEventListener("click", function (event) { event.preventDefault(); event.stopPropagation(); if (panel.hidden) open(); else shut(); });
+    close.addEventListener("click", shut);
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const question = input.value.trim();
+      if (!question || input.disabled) return;
+      add(question, "user");
+      history.push({ role: "user", content: question });
+      input.value = "";
+      input.disabled = true;
+      if (send) send.disabled = true;
+      const waiting = add("AUREX is preparing a short answer…", "bot");
+      waiting.classList.add("ax-chat-typing");
+      try {
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ messages: history.slice(-12) })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "The AI service is temporarily unavailable.");
+        const answer = typeof data.reply === "string" && data.reply.trim() ? data.reply.trim() : "I couldn't prepare an answer. Please try again.";
+        waiting.remove();
+        add(answer, "bot");
+        history.push({ role: "assistant", content: answer });
+      } catch (error) {
+        waiting.remove();
+        add(error.message || "I couldn't connect. Please try again.", "bot");
+      } finally {
+        input.disabled = false;
+        if (send) send.disabled = false;
+        input.focus();
+      }
+    });
+    panel.querySelectorAll("[data-ask]").forEach(button => button.addEventListener("click", () => {
+      open();
+      input.value = button.dataset.ask || "";
+      form.requestSubmit();
+    }));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAurexHomeChat, { once: true });
+  else initAurexHomeChat();
+})();
+</script>
+
+
+<script>
 /* Independent Member Access controller: keeps auth usable even if another page script fails. */
 (function(){
  function boot(){
