@@ -136,5 +136,54 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+
+<script>
+/* Independent Member Access controller: keeps auth usable even if another page script fails. */
+(function(){
+ function boot(){
+  const overlay=document.getElementById("auth-overlay"),open=document.getElementById("auth-open"),form=document.getElementById("auth-form");
+  if(!overlay||!open||!form)return;
+  let mode="signup",client=null;
+  const by=id=>document.getElementById(id);
+  const name=by("auth-name"),email=by("auth-email"),password=by("auth-password"),message=by("auth-message"),submit=by("auth-submit"),nameField=by("name-field"),forgot=by("forgot-password");
+  const say=(s,kind)=>{message.textContent=s;message.className="auth-message "+(kind||"")};
+  function setMode(next){
+   mode=next;nameField.hidden=mode!=="signup";name.required=mode==="signup";password.autocomplete=mode==="signup"?"new-password":"current-password";forgot.hidden=mode==="signup";
+   by("tab-signup").classList.toggle("active",mode==="signup");by("tab-login").classList.toggle("active",mode==="login");
+   by("auth-heading").textContent=mode==="signup"?"Your private learning space.":"Welcome back.";
+   by("auth-intro").textContent=mode==="signup"?"Create an account to continue your learning journey.":"Sign in to continue your AUREX learning journey.";
+   submit.textContent=(mode==="signup"?"Create account":"Sign in")+" ↗";say("");
+  }
+  function show(){overlay.hidden=false;overlay.style.cssText+=";display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important";overlay.classList.add("open");overlay.setAttribute("aria-hidden","false");setMode("signup")}
+  function hide(){overlay.classList.remove("open");overlay.setAttribute("aria-hidden","true");overlay.style.setProperty("display","none","important")}
+  open.addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();show()},true);
+  overlay.querySelectorAll("[data-auth-close]").forEach(el=>el.addEventListener("click",hide));
+  by("tab-signup").addEventListener("click",()=>setMode("signup"));by("tab-login").addEventListener("click",()=>setMode("login"));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")hide()});
+  form.addEventListener("submit",async e=>{
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!client){say("Authentication is not connected. Please refresh and try again.","error");return}
+   const em=email.value.trim().toLowerCase(),pw=password.value,nm=name.value.trim();
+   if(!em||!pw||(mode==="signup"&&!nm)){say("Complete the required fields.","error");return}
+   if(pw.length<8){say("Use a password with at least 8 characters.","error");return}
+   submit.disabled=true;say(mode==="signup"?"Creating your account…":"Signing in…");
+   try{
+    if(mode==="signup"){
+     const {error}=await client.auth.signUp({email:em,password:pw,options:{data:{full_name:nm},emailRedirectTo:location.origin}});
+     if(error)throw error;say("Account created. Check your inbox to confirm your email.","success");form.reset();
+    }else{
+     const {data,error}=await client.auth.signInWithPassword({email:em,password:pw});
+     if(error)throw error;say("You are signed in.","success");if(data.user){by("auth-user").hidden=false;by("auth-user-email").textContent=data.user.email||""}
+    }
+   }catch(err){say(err.message||"We couldn't complete that request. Check your details and try again.","error")}
+   finally{submit.disabled=false}
+  },true);
+  const init=()=>{if(window.supabase?.createClient)client=window.supabase.createClient("https://yscoswzcwfahxmeabkhb.supabase.co","sb_publishable_UDqmoY4kwUrZoFJ5AqhyYw_OmDw2IPM");else say("Authentication library did not load. Check your connection and refresh.","error")};
+  if(window.supabase?.createClient)init();else{const lib=document.createElement("script");lib.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";lib.onload=init;lib.onerror=()=>say("Could not load the authentication service. Refresh and try again.","error");document.head.appendChild(lib)}
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
+})();
+</script>
+
 </body>
 </html>
