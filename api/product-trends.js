@@ -23,9 +23,9 @@ module.exports = async (req, res) => {
     const response=await fetch("https://trends.google.com/trending/rss?geo="+encodeURIComponent(geo),{headers:{"User-Agent":"Mozilla/5.0 AUREX-Trends/1.0","Accept":"application/rss+xml,application/xml,text/xml"}});
     if(!response.ok) throw new Error("Google Trends returned "+response.status);
     const xml=await response.text();
-    const blocks=xml.match(/<item[\\s\\S]*?<\\/item>/gi)||[];
+    const blocks=xml.match(/<item[\s\S]*?<\/item>/gi)||[];
     const raw=blocks.map(block=>{
-      const get=tag=>{const m=block.match(new RegExp("<"+tag+"[^>]*>([\\s\\S]*?)<\\/"+tag+">","i"));return m?m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g,"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&quot;/g,'"').trim():""};
+      const get=tag=>{const m=block.match(new RegExp("<"+tag+"[^>]*>([\\s\\S]*?)<\\/"+tag+">","i"));return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").replace(/&quot;/g,'"').trim():""};
       return {title:get("title"),traffic:get("ht:approx_traffic"),published:get("pubDate")};
     }).filter(x=>x.title);
     const matched=[];
