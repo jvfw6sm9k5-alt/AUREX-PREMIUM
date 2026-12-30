@@ -10,27 +10,56 @@ Never ask for passwords, payment card data, seed phrases, private keys, or other
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  const key = process.env.OPENAI_API_KEY;
-  if (!key) return res.status(503).json({ error: "Missing OPENAI_API_KEY: add this environment variable in Vercel → Project Settings → Environment Variables, then redeploy." });
+
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(503).json({ error: "Missing GEMINI_API_KEY. Add it in Vercel → Project Settings → Environment Variables, then redeploy." });
+
   const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
-  const safe = messages.slice(-12).filter(m => ["user","assistant"].includes(m?.role) && typeof m?.content === "string").map(m => ({ role:m.role, content:m.content.slice(0,1200) }));
-  if (!safe.length || safe[safe.length-1].role !== "user") return res.status(400).json({ error:"A user message is required." });
+  const safe = messages.slice(-12)
+    .filter(m => ["user", "assistant"].includes(m?.role) && typeof m?.content === "string")
+    .map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content.slice(0, 1600) }] }));
+
+  if (!safe.length || safe[safe.length - 1].role !== "user") {
+    return res.status(400).json({ error: "A user message is required." });
+  }
+
   try {
-    const upstream = await fetch("https://api.openai.com/v1/responses", {
-      method:"POST",
-      headers:{ "Authorization":`Bearer ${key}`, "Content-Type":"application/json" },
-      body:JSON.stringify({ model:process.env.OPENAI_MODEL || "gpt-4.1-mini", instructions:SITE_CONTEXT, input:safe, max_output_tokens:700, store:false })
-    });
+    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const upstream = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SITE_CONTEXT }] },
+          contents: safe,
+          generationConfig: { temperature: 0.55, maxOutputTokens: 700 }
+        })
+      }
+    );
+
     const data = await upstream.json();
     if (!upstream.ok) {
-      console.error("OpenAI assistant error", upstream.status, data?.error?.message);
-      return res.status(502).json({ error: data?.error?.message || "OpenAI rejected the request. Check API key, billing, model access and project limits in the OpenAI Platform." });
+      const detail = data?.error?.message || "Gemini rejected the request. Check the API key, model access and free-tier limits in Google AI Studio.";
+      console.error("Gemini assistant error", upstream.status, detail);
+      return res.status(502).json({ error: detail });
     }
-    const reply = (data.output || []).flatMap(item => item.type === "message" ? (item.content || []).filter(c => c.type === "output_text").map(c => c.text) : []).join("\n").trim();
-    if (!reply) return res.status(502).json({ error:"The assistant returned an empty response." });
+
+    const reply = (data.candidates?.[0]?.content?.parts || [])
+      .map(part => typeof part.text === "string" ? part.text : "")
+      .join("\n").trim();
+
+    if (!reply) {
+      const reason = data.candidates?.[0]?.finishReason;
+      return res.status(502).json({ error: reason ? "Gemini could not complete the reply (" + reason + "). Try asking a shorter question." : "The assistant returned an empty response." });
+    }
+
     return res.status(200).json({ reply });
   } catch (error) {
-    console.error("AUREX assistant failure", error);
-    return res.status(500).json({ error:"Assistant service error." });
+    console.error("AUREX Gemini assistant failure", error);
+    return res.status(500).json({ error: "Assistant service error. Please try again." });
   }
 };
