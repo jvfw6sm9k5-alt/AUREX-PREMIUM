@@ -124,8 +124,7 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  let lenis=null;
  if(window.Lenis){
   lenis=new Lenis({duration:1.25,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true,wheelMultiplier:.9,touchMultiplier:1.15,orientation:"vertical",gestureOrientation:"vertical"});
-  function raf(time){lenis.raf(time);requestAnimationFrame(raf)}requestAnimationFrame(raf);
-  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}
+  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}else{function raf(time){lenis.raf(time);requestAnimationFrame(raf)}requestAnimationFrame(raf)}
  }
  if(!window.gsap||!window.ScrollTrigger)return;
  gsap.registerPlugin(ScrollTrigger);
@@ -158,4 +157,28 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
   setInterval(change,4200);
  }
  window.addEventListener("beforeunload",()=>lenis?.destroy(),{once:true});
+})();
+
+/* Reference-structured interactions and scroll scenes */
+(function(){
+ const picks=document.querySelectorAll("[data-pick]");
+ picks.forEach(btn=>btn.addEventListener("click",()=>{
+  picks.forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+  const key=btn.dataset.pick;const names={trading:"Trading & market analysis",crypto:"Cryptocurrency foundations",commerce:"E-commerce & dropshipping"};
+  const out=document.getElementById("pick-result");if(out)out.textContent=names[key]+" — explore the academy and open its learning path.";
+  const course=document.querySelector('[data-course="'+key+'"]');if(course)course.click();
+ }));
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ if(!window.gsap||!window.ScrollTrigger)return;
+ const gs=window.gsap;gs.registerPlugin(ScrollTrigger);
+ const scene=(selector,vars)=>gs.utils.toArray(selector).forEach((el,i)=>gs.fromTo(el,vars.from,{...vars.to,scrollTrigger:{trigger:el,start:vars.start||"top 84%",end:vars.end||"bottom 30%",toggleActions:"play none none reverse"}}));
+ scene(".field-rail a",{from:{x:-70,opacity:0},to:{x:0,opacity:1,duration:.85,ease:"power3.out",stagger:.12}});
+ scene(".demo-copy",{from:{x:-55,opacity:0},to:{x:0,opacity:1,duration:1,ease:"power3.out"}});
+ scene(".demo-window",{from:{y:90,rotateY:-12,opacity:0},to:{y:0,rotateY:-5,opacity:1,duration:1.1,ease:"power3.out"}});
+ scene(".number-grid>div",{from:{y:45,opacity:0},to:{y:0,opacity:1,duration:.7,stagger:.12,ease:"power2.out"}});
+ scene(".principle-grid article",{from:{y:65,opacity:0},to:{y:0,opacity:1,duration:.8,stagger:.16,ease:"power3.out"}});
+ scene(".compare-row",{from:{x:35,opacity:0},to:{x:0,opacity:1,duration:.65,stagger:.08,ease:"power2.out"}});
+ scene(".voice-note",{from:{scale:.94,opacity:0},to:{scale:1,opacity:1,duration:1,ease:"power3.out"}});
+ scene(".pick-cards button",{from:{x:45,opacity:0},to:{x:0,opacity:1,duration:.65,stagger:.12,ease:"power2.out"}});
+ gs.utils.toArray(".demo-window,.voice-note").forEach(el=>gs.to(el,{y:-35,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"bottom top",scrub:1}}));
 })();
