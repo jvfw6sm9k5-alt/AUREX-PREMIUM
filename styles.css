@@ -584,3 +584,13 @@ body{background:var(--ax-ink);color:#f5f6f8}
 #auth-overlay .auth-card,#auth-overlay .auth-backdrop{pointer-events:auto}
 #auth-overlay[aria-hidden="true"]{visibility:hidden}
 #auth-overlay.open[aria-hidden="false"]{visibility:visible}
+
+
+/* Member Access modal visibility fix — explicit visible panel above backdrop. */
+#auth-overlay{position:fixed!important;inset:0!important;z-index:2147483000!important;align-items:center!important;justify-content:center!important;padding:22px!important}
+#auth-overlay.open{display:flex!important;visibility:visible!important;opacity:1!important}
+#auth-overlay .auth-backdrop{position:absolute!important;inset:0!important;z-index:0!important;background:rgba(0,0,0,.82)!important;backdrop-filter:blur(8px)!important}
+#auth-overlay .auth-card{display:block!important;position:relative!important;z-index:2!important;visibility:visible!important;opacity:1!important;transform:none!important;width:min(460px,calc(100vw - 32px))!important;max-height:90vh!important;overflow:auto!important;background:#11131b!important;color:#f5f3fa!important;border:1px solid #8c78bd!important;box-shadow:0 25px 100px #000!important}
+#auth-overlay .auth-card h2,#auth-overlay .auth-card p,#auth-overlay .auth-card label,#auth-overlay .auth-card .auth-brand{color:inherit}
+#auth-overlay .auth-card input{display:block!important;visibility:visible!important;opacity:1!important}
+#auth-overlay:not(.open){display:none!important}
