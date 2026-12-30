@@ -155,6 +155,21 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 .paper-coach-disclaimer{display:block;margin-top:8px;color:#777d8a;font-size:7px;line-height:1.6}
 @media(max-width:620px){.paper-chart-card{margin:10px;padding:13px}.paper-chart-top{align-items:flex-start;flex-direction:column}.paper-timeframes{width:100%}.paper-timeframes span{width:100%}#paper-asset-chart{height:230px}.paper-chart-stats{gap:12px}.paper-coach{margin:14px 10px 0}}
 
+
+/* Fixed geometry: the live feed scrolls internally and never stretches the chart. */
+.market-terminal{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:13px;align-items:start}
+.chart-panel{height:470px;min-height:470px;max-height:470px;display:flex;flex-direction:column;overflow:hidden}
+#aurex-live-chart{height:360px;min-height:360px;max-height:360px;flex:0 0 360px}
+.chart-foot{margin-top:auto;flex:0 0 auto}
+.trades-panel{height:470px;min-height:470px;max-height:470px;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.live-trades{height:0;min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.live-trades .trade-row{flex:0 0 auto}
+@media(max-width:760px){
+ .market-terminal{grid-template-columns:minmax(0,1fr)}
+ .chart-panel{height:470px;min-height:470px;max-height:470px}
+ .trades-panel{height:390px;min-height:390px;max-height:390px}
+}
+
 </style></head><body>
 <header class="top wrap"><a class="brand" href="index.html"><b>A</b>AUREX.</a><nav><a href="#overview">Overview</a><a href="#curriculum">Curriculum</a><a href="#preview">Lesson preview</a><a href="#assessment">Assessment</a></nav><a class="back" href="index.html">← Back to AUREX</a></header>
 <main>
