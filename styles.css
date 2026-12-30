@@ -507,3 +507,38 @@ body{background:var(--ax-ink);color:#f5f6f8}
 @media(max-width:850px){.lu-section-top{display:block}.lu-section-top>p{margin-top:22px}.lu-product-grid{grid-template-columns:1fr 1fr}.lu-product:last-child{grid-column:1/-1}.lu-product:last-child .lu-product-art{height:250px}.lu-watch-grid,.lu-features,.lu-community,.lu-draw{grid-template-columns:1fr}.lu-specs{grid-template-columns:1fr 1fr}.lu-specs>div:nth-child(2){border-right:0}.lu-specs>div{border-bottom:1px solid #373943}.lu-transparent-grid{grid-template-columns:1fr}.lu-input-grid{grid-template-columns:1fr 1fr}.lu-input-grid>div:nth-child(2){border-right:0}.lu-input-grid>div{border-bottom:1px solid #353741}.lu-feature-visual{height:320px}}
 @media(max-width:560px){.lu-product-grid{grid-template-columns:1fr}.lu-product:last-child{grid-column:auto}.lu-product-art,.lu-product:last-child .lu-product-art{height:240px}.lu-supported-list a{grid-template-columns:28px 1fr 25px;gap:10px;padding:15px 0}.lu-supported-list small{grid-column:2}.lu-screen-body{grid-template-columns:1fr}.lu-screen-body aside{display:none}.lu-screen-lesson{padding:20px}.lu-specs strong{font-size:45px}.lu-specs>div{padding:20px 12px}.lu-input-grid{grid-template-columns:1fr}.lu-input-grid>div{border-right:0;padding:20px 0}.lu-input-grid span{margin-bottom:15px}.lu-compare-row{grid-template-columns:.8fr 1fr 1fr;gap:8px;padding:14px 6px;font-size:9px}.lu-cards{gap:7px}.lu-cards button{padding:12px 8px}.lu-cards button b{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.lu-orbit:after{animation:none}.lu-product,.lu-cards button,.lu-supported-list a{transition:none}}
+
+/* Final palette + exact section rhythm refinement */
+:root{--ax-violet:#b8a0ff;--ax-violet-deep:#7561a9}
+.topline{background:#b8a0ff;color:#09090d}
+.gold,.hero h1 em,.manifesto h2 em,.section-head h2 em,.feature h2 em,.results h2 em,.support h2 em,.portal h2 em{color:var(--ax-violet)}
+.header-cta,.btn-gold{background:var(--ax-violet);color:#09090d}
+.hero{background:radial-gradient(ellipse at 78% 46%,#7963b52c,transparent 36%),radial-gradient(ellipse at 8% 90%,#9a83db14,transparent 35%),#08090d}
+.hero:after{color:var(--ax-violet);opacity:.08}
+.hero-orbit,.emblem-outer,.emblem-inner{border-color:#b8a0ff55}
+.emblem-letter{color:var(--ax-violet)}
+.hero-bottom i,.live-dot,.eyebrow i{background:var(--ax-violet)}
+.academy-card:hover{border-color:var(--ax-violet)}
+.card-action,.line-link,.price-link{color:var(--ax-violet)}
+.price-card.featured{border-color:var(--ax-violet)}
+.feature-visual,.screen{border-color:#49415e}
+.screen-top,.screen-kicker{color:var(--ax-violet)}
+.support-panel{border-color:#49415e}
+.faq-list details[open] summary{color:var(--ax-violet)}
+.closing-cta{background:radial-gradient(ellipse at 50% 100%,#7963b52c,transparent 60%),#08090d}
+.lu-products{padding-top:125px;padding-bottom:120px}
+.lu-section-top{margin-bottom:58px}
+.lu-product{min-height:510px;display:flex;flex-direction:column}
+.lu-product-body{display:flex;flex-direction:column;flex:1}
+.lu-product-body p{flex:1}
+.lu-product-body button:hover{color:#fff}
+.lu-supported{padding-top:120px;padding-bottom:120px}
+.lu-watch{padding-top:130px;padding-bottom:130px}
+.lu-screen{transform:perspective(1300px) rotateY(-4deg) translateZ(0)}
+.lu-features{padding-top:130px;padding-bottom:130px}
+.lu-draw{padding-top:130px;padding-bottom:130px}
+.lu-cards button{position:relative;overflow:hidden}
+.lu-cards button:before{content:"";position:absolute;inset:7px;border:1px solid #ffffff20;pointer-events:none}
+.lu-cards button.active:after{content:"SELECTED";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-15deg);font:800 12px Manrope;letter-spacing:2px;color:#fff;background:#7764a9;padding:8px 14px}
+@media(max-width:850px){.lu-product{min-height:490px}}
+@media(max-width:560px){.lu-product{min-height:0}.lu-product-body p{min-height:0}}
