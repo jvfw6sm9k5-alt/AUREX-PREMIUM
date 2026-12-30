@@ -575,3 +575,12 @@ body{background:var(--ax-ink);color:#f5f6f8}
 #auth-overlay #name-field:not([hidden]){display:flex}
 #auth-overlay .auth-tabs{display:flex;gap:8px}
 #auth-overlay .auth-tab{cursor:pointer}
+
+
+/* Ensure the Member Access control and its modal stay interactive above page layers. */
+#auth-open{position:relative;z-index:95;pointer-events:auto;cursor:pointer}
+#auth-overlay{z-index:10000;pointer-events:none}
+#auth-overlay.open{pointer-events:auto}
+#auth-overlay .auth-card,#auth-overlay .auth-backdrop{pointer-events:auto}
+#auth-overlay[aria-hidden="true"]{visibility:hidden}
+#auth-overlay.open[aria-hidden="false"]{visibility:visible}
