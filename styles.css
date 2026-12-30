@@ -16,3 +16,39 @@
 .auth-message{min-height:18px;color:#d5b46b;font-size:10px;line-height:1.6}.auth-message.error{color:#e58c82}.auth-message.success{color:#9fca9d}
 .auth-legal{border-top:1px solid #ffffff17;padding-top:14px;color:#666;font-size:8px;line-height:1.6}.auth-user{border-top:1px solid #ffffff17;padding-top:18px;margin-top:18px}.auth-user b{display:block;font-size:12px;margin-bottom:12px}
 .auth-signout{background:#252016;color:#d5b46b;border:1px solid #72592f}@media(max-width:680px){.auth-card{padding:28px 22px}}
+
+/* Premium motion system — AUREX */
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+.header{position:sticky;top:0;z-index:50;transition:background .45s ease,backdrop-filter .45s ease,border-color .45s ease}
+.header.is-scrolled{background:rgba(7,7,6,.9);backdrop-filter:blur(18px);border-bottom:1px solid rgba(198,163,91,.22)}
+.hero{isolation:isolate;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 72% 42%,rgba(191,151,72,.11),transparent 38%),linear-gradient(110deg,transparent 35%,rgba(255,255,255,.018),transparent 75%);pointer-events:none}
+.hero-content{animation:aurexRise .95s cubic-bezier(.2,.75,.25,1) both}
+.hero-emblem{animation:aurexFloat 8s ease-in-out infinite}
+.hero-orbit{animation:aurexOrbit 42s linear infinite}
+.academy-card,.price-card,.experience-tile,.support-option{transition:transform .55s cubic-bezier(.2,.75,.25,1),border-color .45s ease,background .45s ease,box-shadow .45s ease}
+.academy-card:hover,.price-card:hover,.experience-tile:hover{transform:translateY(-7px);border-color:rgba(202,166,94,.58);box-shadow:0 22px 70px rgba(0,0,0,.28)}
+.btn-gold,.header-cta,.price-link,.card-action{transition:transform .3s ease,background .3s ease,color .3s ease,letter-spacing .3s ease}
+.btn-gold:hover,.header-cta:hover{transform:translateY(-2px)}
+.experience{padding-top:120px;padding-bottom:120px;border-top:1px solid rgba(198,163,91,.13);border-bottom:1px solid rgba(198,163,91,.13);background:linear-gradient(180deg,#0a0907,#0d0c09 50%,#090908)}
+.experience-head{display:flex;align-items:flex-end;justify-content:space-between;gap:50px;margin:34px 0 58px}
+.experience-head h2{font:600 clamp(38px,5.4vw,72px)/1.02 Manrope,sans-serif;letter-spacing:-.055em;margin:0}
+.experience-head h2 em{font-style:normal;color:#c6a35b}
+.experience-head>p{max-width:370px;color:#99958c;font-size:13px;line-height:1.9;margin:0 0 5px}
+.experience-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.experience-tile{min-height:280px;padding:30px;border:1px solid rgba(198,163,91,.2);background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.008));position:relative;overflow:hidden}
+.experience-tile:after{content:"";position:absolute;width:180px;height:180px;border:1px solid rgba(198,163,91,.12);border-radius:50%;right:-95px;bottom:-100px;box-shadow:0 0 0 20px rgba(198,163,91,.025),0 0 0 42px rgba(198,163,91,.018)}
+.experience-tile>span{font-size:9px;letter-spacing:.18em;color:#c6a35b}
+.experience-icon{font-size:34px;color:#c6a35b;margin:38px 0 20px}
+.experience-tile h3{font:600 19px Manrope,sans-serif;margin:0 0 12px}
+.experience-tile p{max-width:310px;color:#969188;font-size:12px;line-height:1.85;margin:0}
+.reveal-ready .reveal-item{opacity:0;transform:translateY(22px);transition:opacity .75s ease,transform .75s cubic-bezier(.2,.75,.25,1)}
+.reveal-ready .reveal-item.is-visible{opacity:1;transform:translateY(0)}
+.reveal-ready .reveal-item:nth-child(3n+2){transition-delay:.08s}
+.reveal-ready .reveal-item:nth-child(3n){transition-delay:.16s}
+.aurex-progress{position:fixed;top:0;left:0;height:2px;width:0;background:#c6a35b;z-index:100;box-shadow:0 0 12px rgba(198,163,91,.5)}
+@media(max-width:760px){.experience{padding-top:82px;padding-bottom:82px}.experience-head{display:block;margin:25px 0 34px}.experience-head>p{margin-top:20px}.experience-grid{grid-template-columns:1fr}.experience-tile{min-height:220px}.experience-icon{margin:25px 0 15px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@keyframes aurexRise{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+@keyframes aurexFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes aurexOrbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
