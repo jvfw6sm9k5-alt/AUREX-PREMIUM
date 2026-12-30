@@ -360,7 +360,69 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  let type='crypto',side='buy',assets=[],prices={},selected=null,account=loadAccount(),refreshTimer=null;
  function loadAccount(){try{const a=JSON.parse(localStorage.getItem(KEY));if(a&&Number.isFinite(a.cash)&&a.holdings&&Array.isArray(a.history))return a}catch(e){}return{cash:START,holdings:{},history:[]}}
  function save(){localStorage.setItem(KEY,JSON.stringify(account));renderAccount()}
- const money=n=>'
+ const money=n=>'(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
+ function price(a){return prices[a.id]||a.price||0}
+ function renderAccount(){
+  const invested=Object.entries(account.holdings).reduce((s,[id,h])=>s+h.qty*(prices[id]||h.lastPrice||h.avg),0);
+  const open=Object.entries(account.holdings).reduce((s,[id,h])=>s+h.qty*((prices[id]||h.lastPrice||h.avg)-h.avg),0);
+  const equity=account.cash+invested,pnl=equity-START;
+  $('#paper-equity').textContent=money(equity);$('#paper-pnl').textContent=(pnl>=0?'+':'')+money(pnl)+' · '+(pnl>=0?'+':'')+(pnl/START*100).toFixed(2)+'%';$('#paper-pnl').style.color=pnl>=0?'#83dfad':'#ff91a1';
+  $('#paper-cash').textContent=money(account.cash);$('#paper-cash-side').textContent=money(account.cash);$('#paper-invested').textContent=money(invested);$('#paper-open-pnl').textContent=(open>=0?'+':'')+money(open);$('#paper-holding-count').textContent=Object.keys(account.holdings).length+' assets';
+  const holdings=Object.entries(account.holdings);
+  $('#paper-holdings').innerHTML=holdings.length?holdings.map(([id,h])=>{const p=prices[id]||h.lastPrice||h.avg,v=p*h.qty,pl=(p-h.avg)*h.qty;return '<div class="paper-holding"><div><b>'+h.name+'</b><small>'+fmt(h.qty,6)+' units · Avg '+money(h.avg)+'</small></div><div><strong>'+money(v)+'</strong><small class="'+(pl>=0?'positive':'negative')+'">'+(pl>=0?'+':'')+money(pl)+'</small></div></div>'}).join(''):'<div class="paper-empty">Your holdings will appear here after your first simulated purchase.</div>';
+  $('#paper-history').innerHTML=account.history.length?account.history.slice(0,30).map(t=>'<tr><td>'+new Date(t.time).toLocaleString()+'</td><td>'+t.name+'</td><td class="'+(t.side==='buy'?'positive':'negative')+'">'+t.side.toUpperCase()+'</td><td>'+fmt(t.qty,6)+'</td><td>'+money(t.price)+'</td><td>'+money(t.value)+'</td></tr>').join(''):'<tr><td colspan="6">No simulated orders yet.</td></tr>';
+ }
+ function renderAssets(){
+  const q=$('#paper-search').value.toLowerCase(),list=assets.filter(a=>(a.name+' '+a.symbol).toLowerCase().includes(q)).slice(0,250);
+  $('#paper-count').textContent=list.length+' shown';
+  $('#paper-asset-list').innerHTML=list.map(a=>'<button class="paper-asset '+(selected&&selected.id===a.id?'active':'')+'" data-asset="'+a.id+'"><b>'+a.symbol+'</b><small>'+a.name+'</small><strong>'+money(price(a))+'</strong></button>').join('')||'<div class="paper-empty">No matching assets found.</div>';
+  $('.paper-asset').forEach(b=>b.addEventListener('click',()=>selectAsset(b.dataset.asset)));
+ }
+ function selectAsset(id){selected=assets.find(a=>a.id===id)||assets[0];if(!selected)return;$('#paper-symbol').textContent=selected.symbol;$('#paper-price').textContent=money(price(selected));renderAssets();updateEstimate()}
+ function updateEstimate(){const qty=Number($('#paper-quantity').value)||0,val=qty*(selected?price(selected):0);$('#paper-estimate').textContent=money(val);$('#paper-cash').textContent=money(account.cash);const btn=$('#paper-submit');btn.textContent=side==='buy'?'Place simulated buy':'Place simulated sell';btn.classList.toggle('sell',side==='sell');btn.classList.toggle('buy',side==='buy')}
+ function setSide(s){side=s;$('[data-order-side]').forEach(b=>b.classList.toggle('active',b.dataset.orderSide===s));updateEstimate()}
+ function placeOrder(){
+  const qty=Number($('#paper-quantity').value),p=selected?price(selected):0,value=qty*p,hint=$('#paper-hint');
+  if(!selected||!Number.isFinite(qty)||qty<=0||!p){hint.textContent='Select an asset and enter a valid quantity.';return}
+  const id=selected.id,h=account.holdings[id];
+  if(side==='buy'){
+   if(value>account.cash+1e-8){hint.textContent='Insufficient virtual cash. Reduce the quantity or sell an asset first.';return}
+   const oldQty=h?h.qty:0,oldAvg=h?h.avg:0;account.cash-=value;account.holdings[id]={name:selected.name,symbol:selected.symbol,qty:oldQty+qty,avg:(oldQty*oldAvg+value)/(oldQty+qty),lastPrice:p};
+  }else{
+   if(!h||qty>h.qty+1e-8){hint.textContent='You do not have enough units in this virtual portfolio to sell.';return}
+   account.cash+=value;h.qty-=qty;if(h.qty<=1e-8)delete account.holdings[id];else h.lastPrice=p;
+  }
+  account.history.unshift({time:Date.now(),id,name:selected.symbol,side,qty,price:p,value});account.history=account.history.slice(0,100);save();$('#paper-quantity').value='';updateEstimate();hint.textContent='Simulated '+side+' completed at '+money(p)+'. No real order was sent.';
+ }
+ async function loadCrypto(){
+  try{
+   const [info,tickers]=await Promise.all([fetch('https://api.binance.com/api/v3/exchangeInfo').then(r=>{if(!r.ok)throw Error('exchange info');return r.json()}),fetch('https://api.binance.com/api/v3/ticker/price').then(r=>{if(!r.ok)throw Error('ticker');return r.json()})]);
+   const map=new Map(tickers.map(x=>[x.symbol,+x.price]));
+   assets=info.symbols.filter(x=>x.status==='TRADING'&&x.quoteAsset==='USDT'&&x.isSpotTradingAllowed).map(x=>({id:x.symbol,symbol:x.baseAsset+'/USDT',name:x.baseAsset+' · Crypto',price:map.get(x.symbol)||0})).filter(x=>x.price>0).sort((a,b)=>a.symbol.localeCompare(b.symbol));
+   assets.forEach(a=>prices[a.id]=a.price);
+   $('#paper-data-status').textContent='Crypto quotes · Binance Spot';
+  }catch(e){$('#paper-data-status').textContent='Crypto feed unavailable';console.warn('Paper trading crypto catalog',e)}
+ }
+ async function loadStocks(){
+  try{
+   const results=await Promise.all(stockList.map(async([symbol,name])=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(symbol));if(!r.ok)throw Error('quote');const d=await r.json();return d.price>0?{id:'STOCK:'+symbol,symbol,name,price:d.price}:null}catch(e){return null}}));
+   const stocks=results.filter(Boolean);stocks.forEach(a=>prices[a.id]=a.price);assets=stocks;
+   $('#paper-data-status').textContent=stocks.length?stocks.length+' stock/ETF quotes · Yahoo Finance':'Stock quotes unavailable';
+  }catch(e){$('#paper-data-status').textContent='Stock feed unavailable'}
+ }
+ async function refreshPrices(){
+  if(type==='crypto'){
+   try{const r=await fetch('https://api.binance.com/api/v3/ticker/price');if(!r.ok)throw Error('price refresh');const rows=await r.json();const map=new Map(rows.map(x=>[x.symbol,+x.price]));assets.forEach(a=>{if(map.has(a.id))prices[a.id]=map.get(a.id)});$('#paper-data-status').textContent='Crypto prices refreshed · '+new Date().toLocaleTimeString()}catch(e){$('#paper-data-status').textContent='Price refresh delayed'}
+  }else{await loadStocks()}
+  renderAssets();renderAccount();if(selected)$('#paper-price').textContent=money(price(selected));updateEstimate();
+ }
+ async function switchType(next){type=next;$('[data-paper-type]').forEach(b=>b.classList.toggle('active',b.dataset.paperType===type));$('#paper-search').value='';assets=[];selected=null;$('#paper-asset-list').innerHTML='<div class="paper-empty">Loading '+type+' markets…</div>';if(refreshTimer)clearInterval(refreshTimer);if(type==='crypto'){await loadCrypto();refreshTimer=setInterval(refreshPrices,5000)}else{await loadStocks();refreshTimer=setInterval(refreshPrices,60000)}renderAssets();if(assets.length)selectAsset(assets[0].id)}
+ $('[data-paper-type]').forEach(b=>b.addEventListener('click',()=>switchType(b.dataset.paperType)));
+ $('[data-order-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.orderSide)));
+ $('#paper-search').addEventListener('input',renderAssets);$('#paper-quantity').addEventListener('input',updateEstimate);$('#paper-submit').addEventListener('click',placeOrder);
+ $('#paper-reset').addEventListener('click',()=>{if(confirm('Reset the virtual account to $10,000 and erase its simulated order history?')){account={cash:START,holdings:{},history:[]};save();$('#paper-hint').textContent='Virtual account reset to $10,000.'}});
+ switchType('crypto');renderAccount();setSide('buy');
+})()+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const fmt=(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
  function price(a){return prices[a.id]||a.price||0}
  function renderAccount(){
