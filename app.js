@@ -221,3 +221,18 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  });
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){shut();if(modal)modal.hidden=true}});
 })();
+
+/* Remove any stray escaped newline markers accidentally rendered as page text. */
+(function removeStrayNewlineMarkers(){
+ const marker=/^\\\\[nr]$/;
+ const clean=root=>{
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const remove=[];while(walker.nextNode()){if(marker.test(walker.currentNode.nodeValue.trim()))remove.push(walker.currentNode)}
+  remove.forEach(node=>node.parentNode?.removeChild(node));
+ };
+ const run=()=>clean(document.body);
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run,{once:true});else run();
+ const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE){if(marker.test(node.nodeValue.trim()))node.parentNode?.removeChild(node)}else if(node.nodeType===Node.ELEMENT_NODE)clean(node)})));
+ const start=()=>observer.observe(document.body,{childList:true,subtree:true});
+ if(document.body)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
+})();
