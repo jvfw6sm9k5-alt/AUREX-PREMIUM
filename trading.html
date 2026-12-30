@@ -171,6 +171,24 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 }
 
 .chart-attribution{font-size:8px;color:#777987;margin-top:6px;text-align:right}.chart-attribution a{color:#aaa4bf;text-decoration:underline;text-underline-offset:2px}
+
+/* AUREX fixed-time practice terminal */
+.paper-mode-tabs{display:flex;gap:6px;margin:16px 17px 12px}
+.paper-mode-tabs button{flex:1;padding:10px 8px;border:1px solid #393443;background:#11121a;color:#a7a3b2;font-size:9px}
+.paper-mode-tabs button.active{border-color:#a98bea;background:#241d32;color:#f1eaff}
+.paper-fixed-box{padding:0 17px 14px}
+.paper-fixed-directions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.paper-fixed-directions button{padding:13px 8px;border:1px solid #3b3a47;background:#11131a;color:#ddd;display:flex;flex-direction:column;gap:5px}
+.paper-fixed-directions button b{font-size:12px;letter-spacing:.08em}.paper-fixed-directions button small{font-size:8px;color:#9295a2}
+.paper-fixed-directions .call.active{background:#123126;border-color:#42b987;color:#a5f3d0}.paper-fixed-directions .put.active{background:#351b25;border-color:#d66c82;color:#ffc0cb}
+.paper-fixed-box label{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#9da1ad;font-size:9px}
+.paper-fixed-box input,.paper-fixed-box select{width:100%;padding:12px;background:#090a10;border:1px solid #393744;color:#f4f1fa;font-size:11px}
+.paper-fixed-box .paper-submit.call{background:#46bd8b;color:#07150f}.paper-fixed-box .paper-submit.put{background:#d87589;color:#210b10}
+.paper-fixed-open{margin-top:16px;border-top:1px solid #ffffff12;padding-top:10px}.paper-fixed-list{max-height:190px;overflow:auto}
+.paper-fixed-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px 0;border-bottom:1px solid #ffffff0c;font-size:8px}
+.paper-fixed-row b,.paper-fixed-row small{display:block}.paper-fixed-row small{color:#9095a2;margin-top:4px}.paper-fixed-row strong{text-align:right}
+.paper-ticket.fixed-mode .paper-order-tabs,.paper-ticket.fixed-mode>label,.paper-ticket.fixed-mode>.paper-estimate,.paper-ticket.fixed-mode>#paper-submit,.paper-ticket.fixed-mode>#paper-hint{display:none}
+
 </style></head><body>
 <header class="top wrap"><a class="brand" href="index.html"><b>A</b>AUREX.</a><nav><a href="#overview">Overview</a><a href="#curriculum">Curriculum</a><a href="#preview">Lesson preview</a><a href="#assessment">Assessment</a></nav><a class="back" href="index.html">← Back to AUREX</a></header>
 <main>
@@ -218,6 +236,17 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
      <div class="paper-assets"><div class="paper-subhead"><b>MARKETS</b><small id="paper-count">Loading…</small></div><div id="paper-asset-list" class="paper-asset-list"><div class="paper-empty">Loading available assets…</div></div></div>
      <div class="paper-ticket">
       <div class="paper-selected"><div><span class="eyebrow">SELECTED ASSET</span><h3 id="paper-symbol">BTC / USDT</h3></div><strong id="paper-price">—</strong></div>
+      <div class="paper-mode-tabs"><button class="active" data-paper-mode="spot">Spot trading</button><button data-paper-mode="fixed">Fixed-time practice</button></div>
+      <div class="paper-fixed-box" id="paper-fixed-box" hidden>
+       <div class="paper-fixed-directions"><button type="button" data-fixed-direction="call" class="call active"><b>CALL</b><small>Price goes up</small></button><button type="button" data-fixed-direction="put" class="put"><b>PUT</b><small>Price goes down</small></button></div>
+       <label>Expiry time<select id="paper-expiry"><option value="10">10 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+       <label>Practice amount (USD)<input id="paper-stake" type="number" min="1" max="10000" step="1" value="100"></label>
+       <div class="paper-estimate"><span>Demo return if correct</span><b id="paper-fixed-return">+$80.00</b></div>
+       <div class="paper-estimate"><span>Entry price</span><b id="paper-fixed-entry">—</b></div>
+       <button id="paper-fixed-submit" class="paper-submit call">Open CALL practice</button>
+       <p class="paper-hint" id="paper-fixed-hint">Choose a direction and expiry. The demo position settles automatically at expiry using the latest available quote.</p>
+       <div class="paper-fixed-open"><div class="paper-subhead"><b>OPEN PRACTICE TRADES</b><small id="paper-fixed-count">0 open</small></div><div id="paper-fixed-list" class="paper-fixed-list"><div class="paper-empty">No open fixed-time positions.</div></div></div>
+      </div>
       <div class="paper-order-tabs"><button class="active" data-order-side="buy">Buy</button><button data-order-side="sell">Sell</button></div>
       <label>Order type <select id="paper-order-type"><option value="market">Market order</option></select></label>
       <label>Quantity <input id="paper-quantity" type="number" min="0" step="any" placeholder="0.00"></label>
