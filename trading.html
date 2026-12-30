@@ -268,7 +268,7 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
  <p class="paper-coach-intro">Ask how to read the chart, size a practice order, understand your portfolio or learn what buy and sell mean. The guide explains the simulator; it does not predict prices or tell you what to invest in.</p>
  <div id="paper-coach-messages" class="paper-coach-messages"><div class="coach-bubble assistant">Hi! I can walk you through this simulator step by step. Choose an asset, select Buy or Sell, enter a quantity, and review the estimated value before placing a simulated order. What would you like to learn?</div></div>
  <div class="paper-coach-suggestions"><button data-coach-prompt="How do I place my first simulated buy order?">How to buy</button><button data-coach-prompt="Explain the chart and the 10, 30 and 60 second windows.">Read the chart</button><button data-coach-prompt="How do I sell part of my virtual holdings?">How to sell</button><button data-coach-prompt="Explain my virtual portfolio, cash, invested value and profit or loss.">Understand my portfolio</button></div>
- <form id="paper-coach-form" class="paper-coach-form"><input id="paper-coach-input" maxlength="700" placeholder="Ask AUREX AI…" autocomplete="off"><button type="submit">Send ↗</button></form>
+ <div id="paper-coach-form" class="paper-coach-form" role="group" aria-label="Chat with AUREX AI"><input id="paper-coach-input" type="text" maxlength="700" placeholder="Ask AUREX AI…" autocomplete="off"><button id="paper-coach-send" type="button">Send ↗</button></div>
  <small class="paper-coach-disclaimer">AI explanations are educational and may be inaccurate. Verify all calculations before placing practice orders.</small>
 </div>
    </aside>
@@ -609,14 +609,36 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   if(changed){state.history=state.history.slice(0,100);saveAccount();const latest=state.fixedTrades.find(t=>t.closedAt===now);if(latest)$('paper-fixed-hint').textContent=latest.direction.toUpperCase()+' settled: '+latest.status.toUpperCase()+'. Exit '+money(latest.exit)+'.'}
   renderFixedTrades();
  }
-function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight}
- async function askAI(message){
-  if(state.aiBusy)return;state.aiBusy=true;addAIMessage('user',message);const btn=$('paper-coach-form').querySelector('button');btn.disabled=true;
-  const a=state.selected,qty=Number($('paper-quantity').value)||0;
-  try{const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'You are AUREX AI, an educational guide for a paper trading simulator. Current asset '+(a?a.symbol:'none')+', price '+money(price())+', side '+state.side+', quantity '+qty+', estimated value '+money(qty*price())+', virtual cash '+money(state.cash)+'. Explain how to use the simulator and general trading concepts. Do not place orders or give personalised investment recommendations. User: '+message}]})});const d=await r.json();if(!r.ok)throw Error(d.error||'AI service unavailable');addAIMessage('assistant',d.reply||'I could not generate an explanation.')}
-  catch(e){addAIMessage('assistant','The AI guide is temporarily unavailable. You can still practise with the controls on this panel.')}
-  finally{state.aiBusy=false;btn.disabled=false}
+function addAIMessage(role,msg){
+  const box=$('paper-coach-messages'),el=document.createElement('div');
+  el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight;
  }
+ const aiConversation=[];
+ async function askAI(message){
+  const clean=String(message||'').trim();if(!clean||state.aiBusy)return;
+  state.aiBusy=true;addAIMessage('user',clean);
+  const input=$('paper-coach-input'),btn=$('paper-coach-send'),a=state.selected,qty=Number($('paper-quantity').value)||0;
+  btn.disabled=true;btn.textContent='Thinking…';input.disabled=true;
+  const context='You are AUREX AI, a patient Spanish/English trading simulator tutor. The user is practising with a virtual $10,000 wallet, not real money. Current selected asset: '+(a?a.symbol:'none')+'. Latest displayed quote: '+(a?money(price()):'not available')+'. Selected order side: '+state.side+'. Quantity field: '+qty+'. Estimated spot order value: '+money(qty*price())+'. Available virtual cash: '+money(state.cash)+'. Current simulator mode: '+state.mode+'. Explain how to use the simulator step by step, how to interpret candlesticks (open, high, low, close), timeframes, price movement, order types, buying, selling, holdings and profit/loss. If asked to buy or sell, explain the UI steps and remind them they must click the simulator order button themselves; never claim you placed an order. Do not predict prices or provide personalized investment recommendations. Answer in the language the user uses, clearly and practically.';
+  aiConversation.push({role:'user',content:clean});
+  try{
+   const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:context},...aiConversation.slice(-10)]})});
+   let d={};try{d=await r.json()}catch(_){}
+   if(!r.ok)throw Error(d.error||'AI service returned HTTP '+r.status);
+   const reply=String(d.reply||'').trim();if(!reply)throw Error('The AI service returned an empty reply.');
+   aiConversation.push({role:'assistant',content:reply});addAIMessage('assistant',reply);
+  }catch(err){
+   console.error('AUREX AI chat failed',err);
+   addAIMessage('assistant','No pude conectar con AUREX AI en este momento. '+(err.message||'Inténtalo de nuevo en unos segundos.'));
+   aiConversation.pop();
+  }finally{state.aiBusy=false;btn.disabled=false;btn.textContent='Send ↗';input.disabled=false;input.focus()}
+ }
+ function sendCoachMessage(){
+  const input=$('paper-coach-input'),value=input.value.trim();if(!value||state.aiBusy)return;
+  input.value='';askAI(value);
+ }
+ $('paper-coach-send').addEventListener('click',sendCoachMessage);
+ $('paper-coach-input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();sendCoachMessage()}});
  all('[data-paper-type]').forEach(b=>b.addEventListener('click',async()=>{state.kind=b.dataset.paperType;all('[data-paper-type]').forEach(x=>x.classList.toggle('active',x===b));state.selected=null;stopUpdates();await loadMarkets()}));
  all('[data-order-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.orderSide)));
  all('[data-paper-mode]').forEach(b=>b.addEventListener('click',()=>setPaperMode(b.dataset.paperMode)));
