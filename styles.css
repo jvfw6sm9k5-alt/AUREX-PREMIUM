@@ -594,3 +594,22 @@ body{background:var(--ax-ink);color:#f5f6f8}
 #auth-overlay .auth-card h2,#auth-overlay .auth-card p,#auth-overlay .auth-card label,#auth-overlay .auth-card .auth-brand{color:inherit}
 #auth-overlay .auth-card input{display:block!important;visibility:visible!important;opacity:1!important}
 #auth-overlay:not(.open){display:none!important}
+
+/* Keep the homepage Ask AUREX AI window fixed directly above its left-side launcher. */
+.ax-chat-panel{
+  position:fixed!important;
+  left:25px!important;
+  right:auto!important;
+  bottom:84px!important;
+  z-index:10000!important;
+}
+@media(max-width:700px){
+  .ax-chat-panel{
+    left:10px!important;
+    right:auto!important;
+    bottom:72px!important;
+    width:calc(100vw - 20px)!important;
+    max-width:390px;
+    height:min(570px,calc(100vh - 90px))!important;
+  }
+}
