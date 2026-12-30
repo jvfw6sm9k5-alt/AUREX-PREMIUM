@@ -59,3 +59,13 @@ authForm.addEventListener("submit",async e=>{e.preventDefault();if(!aurexAuth){a
 forgot.addEventListener("click",async()=>{if(!aurexAuth){authMsg(authT("error"),"error");return}const email=authEmail.value.trim().toLowerCase();if(!email){authMsg(authT("missing"),"error");return}try{const {error}=await aurexAuth.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});if(error)throw error;authMsg(authT("reset"),"success")}catch(err){console.error("AUREX reset",err);authMsg(authT("error"),"error")}});
 document.getElementById("auth-signout").addEventListener("click",async()=>{if(!aurexAuth)return;const {error}=await aurexAuth.auth.signOut();if(error){authMsg(authT("error"),"error");return}authUser.hidden=true;authSetMode("login")});
 const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")window.setLanguage=function(lang){oldSetLanguage(lang);authRender()};authInit();
+
+/* Smooth scroll reveals and reading progress */
+(function(){
+ const progress=document.createElement("div");progress.className="aurex-progress";document.body.appendChild(progress);
+ const header=document.querySelector(".header");
+ const update=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;progress.style.width=(max>0?window.scrollY/max*100:0)+"%";if(header)header.classList.toggle("is-scrolled",window.scrollY>24)};
+ window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);update();
+ const targets=document.querySelectorAll(".experience-tile,.academy-card,.price-card,.feature-visual,.feature-copy,.support-panel,.portal-inner");
+ if("IntersectionObserver" in window){document.documentElement.classList.add("reveal-ready");targets.forEach(el=>el.classList.add("reveal-item"));const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -30px 0px"});targets.forEach(el=>observer.observe(el))}
+})();
