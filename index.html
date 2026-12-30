@@ -75,7 +75,22 @@
     <section class="portal section" id="portal"><div class="portal-inner"><div class="kicker">12 / MEMBER AREA</div><h2 data-i18n-html="portalTitle">Your learning.<br><em>One private space.</em></h2><p data-i18n="portalText">The member portal will include secure sign-in, purchased courses, video lessons, progress and membership management.</p><span class="portal-status" data-i18n="portalStatus">MEMBER PORTAL — IN DEVELOPMENT</span></div></section>
 \n  </main>  <footer><a class="logo" href="#home"><span class="logo-symbol">A</span><span>AUREX<span class="gold">.</span></span></a><span>© <span id="year"></span> AUREX DIGITAL EDUCATION</span><div><a href="#contact" data-i18n="footerSupport">Support</a><a href="#about" data-i18n="footerAbout">About</a></div></footer>
 
-  <section class="ax-help" id="contact" aria-label="AUREX support">
+
+  <section class="ax-reviews section" id="reviews">
+    <div class="ax-reviews-head">
+      <div><span class="kicker">12 / LEARNER REVIEWS</span><h2>Real experiences.<br><em>Honest perspectives.</em></h2></div>
+      <p>We want feedback to reflect real learning experiences. Reviews will appear here once they have been submitted and checked.</p>
+    </div>
+    <div class="ax-reviews-empty">
+      <div class="ax-reviews-stars" aria-label="No rating yet">☆☆☆☆☆</div>
+      <strong>Reviews are opening soon.</strong>
+      <p>There are no verified learner reviews yet. Be among the first to share an honest experience with AUREX.</p>
+      <button type="button" id="ax-review-open">Share your experience ↗</button>
+    </div>
+    <div class="ax-review-note"><span>OUR REVIEW STANDARD</span><p>One real learner. One honest experience. No purchased ratings, fabricated testimonials or guaranteed outcomes.</p></div>
+  </section>
+  <section class="ax-support-modal" id="ax-review-modal" hidden><div class="ax-support-backdrop" data-review-close></div><div class="ax-support-card" role="dialog" aria-modal="true" aria-labelledby="ax-review-title"><button type="button" class="ax-support-close" data-review-close aria-label="Close">×</button><span class="kicker">AUREX / LEARNER FEEDBACK</span><h2 id="ax-review-title">Share your experience.</h2><p>Your review should reflect your genuine experience. We may contact you to verify it before publication.</p><form id="ax-review-form"><label>Your name<input name="name" maxlength="80" required></label><label>Email address<input name="email" type="email" maxlength="180" required></label><label>Academy<select name="academy" required><option value="">Select an academy</option><option>Trading & Market Analysis</option><option>Crypto Foundations</option><option>E-commerce & Dropshipping</option><option>General AUREX experience</option></select></label><label>Your rating<select name="rating" required><option value="">Choose stars</option><option value="5">5 — Excellent</option><option value="4">4 — Very good</option><option value="3">3 — Good</option><option value="2">2 — Needs improvement</option><option value="1">1 — Poor</option></select></label><label>Your honest review<textarea name="review" minlength="20" maxlength="1600" rows="5" required placeholder="Tell us what your experience was really like…"></textarea></label><button type="submit">Submit review for verification ↗</button><p id="ax-review-status" role="status" aria-live="polite"></p></form></div></section>
+\n  <section class="ax-help" id="contact" aria-label="AUREX support">
     <div class="ax-help-intro"><span class="kicker">13 / CONTACT & SUPPORT</span><h2>Need a hand?<br><em>We're here to help.</em></h2><p>Ask AUREX Assistant about academies, lessons, memberships or getting started. If you need a person, you can send a support request.</p></div>
     <div class="ax-help-actions"><button type="button" class="ax-support-open" id="ax-support-open">Contact support <span>↗</span></button><small>AI assistance is available any time. Human support requests are sent through the contact form.</small></div>
   </section>
