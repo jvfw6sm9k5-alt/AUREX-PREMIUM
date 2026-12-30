@@ -325,13 +325,6 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   catch(e){status(false,'Market data temporarily unavailable');console.warn('AUREX ticker polling failed',e)}
  }
 
-  try{if(tickerSocket)tickerSocket.close();tickerSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
-   tickerSocket.onopen=()=>status(true,'Connected · Binance Spot');
-   tickerSocket.onmessage=e=>{try{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;const sym=d.s,price=+d.c,change=+d.P;const p=q('#price-'+sym),ch=q('#change-'+sym);if(p)p.textContent=money(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}if(sym===activeSymbol){q('#chart-price').textContent=money(price);q('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';q('#chart-change').className=change>=0?'positive':'negative';q('#chart-high').textContent=money(d.h);q('#chart-low').textContent=money(d.l)}q('#market-updated').textContent='Last update '+new Date(d.E).toLocaleTimeString()}catch(err){console.warn('Ticker message error',err)}};
-   tickerSocket.onclose=()=>{status(false,'Reconnecting to market…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,4000)};
-   tickerSocket.onerror=()=>status(false,'Market connection interrupted');
-  }catch(err){status(false,'Market stream unavailable');console.error(err)}
- }
  function connectChartStream(){
   try{if(streamSocket)streamSocket.close();const streams=activeSymbol.toLowerCase()+'@kline_'+interval+'/'+activeSymbol.toLowerCase()+'@aggTrade';streamSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+streams);
    streamSocket.onopen=()=>{if(tickerSocket&&tickerSocket.readyState===WebSocket.OPEN)status(true,'Connected · Binance Spot')};
