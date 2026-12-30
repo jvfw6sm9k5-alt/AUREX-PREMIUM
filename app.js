@@ -127,7 +127,7 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  if(!reduce&&"IntersectionObserver" in window){
   document.documentElement.classList.add("cinematic-motion");
   revealSelectors.forEach(sel=>document.querySelectorAll(sel).forEach((el,i)=>{el.classList.add("cinema-reveal");el.style.setProperty("--cinema-delay",(i%4)*105+"ms")}));
-  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("cinema-in");io.unobserve(e.target)}}),{threshold:.13,rootMargin:"0px 0px -9% 0px"});
+  const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("cinema-in");io.unobserve(e.target)}}),{threshold:.06,rootMargin:"0px 0px -3% 0px"});
   document.querySelectorAll(".cinema-reveal").forEach(el=>io.observe(el));
  }
  const cards=document.querySelectorAll(".academy-card,.price-card,.experience-tile,.result-card");
