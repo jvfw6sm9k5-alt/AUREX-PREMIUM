@@ -418,6 +418,22 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  const stocks=[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['AMZN','Amazon'],['GOOGL','Alphabet'],['META','Meta'],['TSLA','Tesla'],['AVGO','Broadcom'],['BRK-B','Berkshire Hathaway'],['JPM','JPMorgan'],['LLY','Eli Lilly'],['V','Visa'],['WMT','Walmart'],['NFLX','Netflix'],['AMD','AMD'],['COST','Costco'],['ORCL','Oracle'],['CRM','Salesforce'],['PLTR','Palantir'],['COIN','Coinbase'],['DIS','Disney'],['UBER','Uber'],['INTC','Intel'],['QQQ','Nasdaq 100 ETF'],['SPY','S&P 500 ETF']];
  const crypto=['BTC','ETH','SOL','BNB','XRP','ADA','DOGE','TRX','AVAX','LINK','DOT','LTC','BCH','TON','SHIB','SUI','NEAR','APT','UNI','AAVE','ETC','XLM','ATOM','FIL','ICP','HBAR','PEPE','RENDER','INJ','OP','ARB'];
  const api=(mode,symbol)=>'/api/crypto-market?mode='+mode+(symbol?'&symbol='+encodeURIComponent(symbol):'');
+ async function fetchJson(url,timeout=7000){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+  try{const r=await fetch(url,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}
+  finally{clearTimeout(timer)}
+ }
+ async function cryptoRequest(mode,symbol){
+  const query='?'+new URLSearchParams({mode,...(symbol?{symbol}: {})}).toString();
+  try{return await fetchJson('/api/crypto-market'+query,6500)}
+  catch(primary){
+   const base='https://data-api.binance.vision/api/v3/';
+   const path=mode==='prices'?'ticker/price':mode==='klines'?'klines?symbol='+encodeURIComponent(symbol)+'&interval=1m&limit=240':null;
+   if(!path)throw primary;
+   return await fetchJson(base+path,6500);
+  }
+ }
+
  function loadAccount(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&Number.isFinite(x.cash)){state.cash=x.cash;state.holdings=x.holdings||{};state.history=Array.isArray(x.history)?x.history:[];state.fixedTrades=Array.isArray(x.fixedTrades)?x.fixedTrades:[]}}catch(e){}}
  function saveAccount(){try{localStorage.setItem(STORE,JSON.stringify({cash:state.cash,holdings:state.holdings,history:state.history,fixedTrades:state.fixedTrades}))}catch(e){console.warn('AUREX demo wallet storage unavailable',e)}renderPortfolio();updateTicket();if(typeof updateFixedTicket==='function'&&$('paper-fixed-return'))updateFixedTicket()}
  function price(a=state.selected){return a?(state.prices[a.id]||a.price||0):0}
@@ -447,9 +463,10 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  }
  function stopUpdates(){if(state.socket){try{state.socket.onclose=null;state.socket.close()}catch(e){}state.socket=null}if(state.poll){clearInterval(state.poll);state.poll=null}}
  async function getCryptoPrices(){
-  const r=await fetch(api('prices'),{cache:'no-store'});if(!r.ok)throw Error('AUREX crypto quote API '+r.status);
-  const rows=await r.json();const map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));
-  state.assets=crypto.map(base=>({id:base+'USDT',symbol:base+'/USDT',name:base+' · Crypto',price:map.get(base+'USDT')||0})).filter(a=>a.price>0);
+  const rows=await cryptoRequest('prices');if(!Array.isArray(rows))throw Error('Invalid crypto price response');
+  const map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));
+  state.assets=crypto.map(base=>({id:base+'USDT',symbol:base+'/USDT',name:base+' · Crypto',price:map.get(base+'USDT')||0})).filter(a=>Number.isFinite(a.price)&&a.price>0);
+  if(!state.assets.length)throw Error('No supported crypto prices returned');
   state.assets.forEach(a=>state.prices[a.id]=a.price);
  }
  async function getStockPrices(){
@@ -490,8 +507,8 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   try{
    let points=[];
    if(state.kind==='crypto'){
-    const r=await fetch(api('klines',a.id),{cache:'no-store'});if(!r.ok)throw Error('Candle API '+r.status);
-    const rows=await r.json();points=rows.map(x=>({time:Math.floor(Number(x[0])/1000),value:Number(x[4])}));
+    const rows=await cryptoRequest('klines',a.id);if(!Array.isArray(rows))throw Error('Invalid candle response');
+    points=rows.map(x=>({time:Math.floor(Number(x[0])/1000),value:Number(x[4])}));
    }else{
     const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(a.id.replace('STOCK:','')),{cache:'no-store'});if(!r.ok)throw Error('Stock quote '+r.status);const d=await r.json();points=[{time:Math.floor(Date.now()/1000)-60,value:Number(d.price)}];
    }
@@ -502,16 +519,18 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   const p=price();if(p)addPoint(Date.now()/1000,p);
   if(state.kind==='crypto'){
    try{state.socket=new WebSocket('wss://stream.binance.com:9443/ws/'+a.id.toLowerCase()+'@trade');state.socket.onopen=()=>chartStatus('Connected · Binance live trades');state.socket.onmessage=e=>{try{const d=JSON.parse(e.data);if(state.selected&&state.selected.id===a.id){const v=Number(d.p);state.prices[a.id]=v;addPoint(Number(d.T)/1000,v);renderAssets();renderPortfolio()}}catch(err){}};state.socket.onerror=()=>chartStatus('Live stream interrupted · using quote polling')}catch(e){chartStatus('Live stream unavailable · using quote polling')}
-   state.poll=setInterval(async()=>{if(!state.selected||state.selected.id!==a.id)return;try{const r=await fetch(api('prices'),{cache:'no-store'});if(!r.ok)throw Error();const rows=await r.json(),match=rows.find(x=>x.symbol===a.id);if(match){const v=Number(match.price);state.prices[a.id]=v;addPoint(Date.now()/1000,v);renderAssets();renderPortfolio();chartStatus('Connected · Binance quote polling')}}catch(e){chartStatus('Waiting for Binance quote…')}},3000);
+   state.poll=setInterval(async()=>{if(!state.selected||state.selected.id!==a.id)return;try{const rows=await cryptoRequest('prices'),match=rows.find(x=>x.symbol===a.id);if(match){const v=Number(match.price);state.prices[a.id]=v;addPoint(Date.now()/1000,v);renderAssets();renderPortfolio();chartStatus('Connected · Binance quote polling')}}catch(e){chartStatus('Waiting for Binance quote…')}},3000);
   }else{
    state.poll=setInterval(async()=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(a.id.replace('STOCK:','')),{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json(),v=Number(d.price);state.prices[a.id]=v;addPoint(Date.now()/1000,v);renderAssets();renderPortfolio();chartStatus('Stock quote · refreshed periodically')}catch(e){chartStatus('Stock quote unavailable')}},15000);
   }
  }
  async function loadMarkets(){
   state.kind=state.kind||'crypto';status('Connecting to market data…');
-  try{if(state.kind==='crypto'){await getCryptoPrices();status(state.assets.length+' crypto pairs · Binance Spot')}else{await getStockPrices();status(state.assets.length+' stock/ETF quotes')}}
-  catch(e){console.error('AUREX paper market load',e);status('Market data unavailable · retrying');state.assets=[]}
-  renderAssets();if(state.assets.length)selectAsset(state.selected&&state.assets.some(a=>a.id===state.selected.id)?state.selected.id:state.assets[0].id);
+  try{
+   if(state.kind==='crypto'){await getCryptoPrices();status(state.assets.length+' crypto pairs · Binance Spot')}
+   else{await getStockPrices();if(!state.assets.length)throw Error('No stock quotes returned');status(state.assets.length+' stock/ETF quotes')}
+  }catch(e){console.error('AUREX paper market load',e);status('Market feed unavailable · retrying in 5s');state.assets=[];renderAssets();setTimeout(()=>{if(!state.assets.length)loadMarkets()},5000);return}
+  renderAssets();const selected=state.selected&&state.assets.some(a=>a.id===state.selected.id)?state.selected.id:state.assets[0].id;selectAsset(selected);
  }
  function setSide(s){state.side=s;all('[data-order-side]').forEach(b=>b.classList.toggle('active',b.dataset.orderSide===s));updateTicket()}
  function placeOrder(){
@@ -571,7 +590,7 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   const open=state.fixedTrades.filter(t=>t.status==='open');if(!open.length)return;
   const cryptoIds=[...new Set(open.filter(t=>!t.assetId.startsWith('STOCK:')).map(t=>t.assetId))];
   const stockIds=[...new Set(open.filter(t=>t.assetId.startsWith('STOCK:')).map(t=>t.assetId.slice(6)))];
-  if(cryptoIds.length){try{const r=await fetch(api('prices'),{cache:'no-store'});if(r.ok){const rows=await r.json(),map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));cryptoIds.forEach(id=>{if(map.has(id))state.prices[id]=map.get(id)})}}catch(e){}}
+  if(cryptoIds.length){try{const rows=await cryptoRequest('prices'),map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));cryptoIds.forEach(id=>{if(map.has(id))state.prices[id]=map.get(id)})}catch(e){}}
   await Promise.all(stockIds.map(async id=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(id),{cache:'no-store'});if(r.ok){const d=await r.json();if(Number(d.price)>0)state.prices['STOCK:'+id]=Number(d.price)}}catch(e){}}));
   settleFixedTrades();renderPortfolio();renderFixedTrades();
  }
@@ -617,7 +636,7 @@ function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.
  $('paper-reset').addEventListener('click',()=>{if(confirm('Reset virtual account to $10,000 and erase all spot and fixed-time practice trades?')){state.cash=10000;state.holdings={};state.history=[];state.fixedTrades=[];saveAccount();renderFixedTrades();$('paper-hint').textContent='Virtual account reset to $10,000.';$('paper-fixed-hint').textContent='All virtual positions were cleared.';updateTicket();updateFixedTicket()}});
  all('[data-coach-prompt]').forEach(b=>b.addEventListener('click',()=>askAI(b.dataset.coachPrompt)));
  $('paper-coach-form').addEventListener('submit',e=>{e.preventDefault();const input=$('paper-coach-input'),v=input.value.trim();if(v){input.value='';askAI(v)}});
- loadAccount();initChart();renderPortfolio();setSide('buy');setPaperMode('spot');loadMarkets();setInterval(()=>{if(state.kind==='crypto')getCryptoPrices().then(()=>{renderAssets();renderPortfolio();updateTicket();updateFixedTicket()}).catch(()=>{})},5000);
+ loadAccount();initChart();renderPortfolio();setSide('buy');setPaperMode('spot');loadMarkets();setInterval(()=>{if(state.kind==='crypto')getCryptoPrices().then(()=>{renderAssets();renderPortfolio();updateTicket();updateFixedTicket()}).catch(e=>console.warn('AUREX crypto refresh',e))},5000);
 })();
 </script></body></html>+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const fmt=(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
