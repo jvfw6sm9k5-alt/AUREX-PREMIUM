@@ -352,80 +352,127 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
 
 
 
-</script><script>
-/* AUREX PAPER TRADING REBUILT — isolated controller */
+</script><script>/* AUREX PAPER TRADING CONTROLLER v3 */
 (function(){
  'use strict';
- const one=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
- const root=one('#paper-trading'); if(!root)return;
- const $=id=>one('#'+id);
- const state={type:'crypto',side:'buy',assets:[],prices:{},selected:null,cash:10000,holdings:{},history:[],chart:null,line:null,points:[],socket:null,timer:null,window:60,busy:false};
- const storage='aurex-paper-account-v2';
- const money=n=>'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
- const fmt=(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
- function price(a){return prices[a.id]||a.price||0}
- function renderAccount(){
-  const invested=Object.entries(account.holdings).reduce((s,[id,h])=>s+h.qty*(prices[id]||h.lastPrice||h.avg),0);
-  const open=Object.entries(account.holdings).reduce((s,[id,h])=>s+h.qty*((prices[id]||h.lastPrice||h.avg)-h.avg),0);
-  const equity=account.cash+invested,pnl=equity-START;
-  $('#paper-equity').textContent=money(equity);$('#paper-pnl').textContent=(pnl>=0?'+':'')+money(pnl)+' · '+(pnl>=0?'+':'')+(pnl/START*100).toFixed(2)+'%';$('#paper-pnl').style.color=pnl>=0?'#83dfad':'#ff91a1';
-  $('#paper-cash').textContent=money(account.cash);$('#paper-cash-side').textContent=money(account.cash);$('#paper-invested').textContent=money(invested);$('#paper-open-pnl').textContent=(open>=0?'+':'')+money(open);$('#paper-holding-count').textContent=Object.keys(account.holdings).length+' assets';
-  const holdings=Object.entries(account.holdings);
-  $('#paper-holdings').innerHTML=holdings.length?holdings.map(([id,h])=>{const p=prices[id]||h.lastPrice||h.avg,v=p*h.qty,pl=(p-h.avg)*h.qty;return '<div class="paper-holding"><div><b>'+h.name+'</b><small>'+fmt(h.qty,6)+' units · Avg '+money(h.avg)+'</small></div><div><strong>'+money(v)+'</strong><small class="'+(pl>=0?'positive':'negative')+'">'+(pl>=0?'+':'')+money(pl)+'</small></div></div>'}).join(''):'<div class="paper-empty">Your holdings will appear here after your first simulated purchase.</div>';
-  $('#paper-history').innerHTML=account.history.length?account.history.slice(0,30).map(t=>'<tr><td>'+new Date(t.time).toLocaleString()+'</td><td>'+t.name+'</td><td class="'+(t.side==='buy'?'positive':'negative')+'">'+t.side.toUpperCase()+'</td><td>'+fmt(t.qty,6)+'</td><td>'+money(t.price)+'</td><td>'+money(t.value)+'</td></tr>').join(''):'<tr><td colspan="6">No simulated orders yet.</td></tr>';
+ const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
+ const root=$('paper-trading'); if(!root)return;
+ const state={kind:'crypto',side:'buy',assets:[],prices:{},selected:null,cash:10000,holdings:{},history:[],chart:null,line:null,points:[],socket:null,poll:null,window:60,aiBusy:false};
+ const STORE='aurex-paper-account-v3';
+ const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const quantity=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:8});
+ const stocks=[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['AMZN','Amazon'],['GOOGL','Alphabet'],['META','Meta'],['TSLA','Tesla'],['AVGO','Broadcom'],['BRK-B','Berkshire Hathaway'],['JPM','JPMorgan'],['LLY','Eli Lilly'],['V','Visa'],['WMT','Walmart'],['NFLX','Netflix'],['AMD','AMD'],['COST','Costco'],['ORCL','Oracle'],['CRM','Salesforce'],['PLTR','Palantir'],['COIN','Coinbase'],['DIS','Disney'],['UBER','Uber'],['INTC','Intel'],['QQQ','Nasdaq 100 ETF'],['SPY','S&P 500 ETF']];
+ const crypto=['BTC','ETH','SOL','BNB','XRP','ADA','DOGE','TRX','AVAX','LINK','DOT','LTC','BCH','TON','SHIB','SUI','NEAR','APT','UNI','AAVE','ETC','XLM','ATOM','FIL','ICP','HBAR','PEPE','RENDER','INJ','OP','ARB'];
+ const api=(mode,symbol)=>'/api/crypto-market?mode='+mode+(symbol?'&symbol='+encodeURIComponent(symbol):'');
+ function loadAccount(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&Number.isFinite(x.cash)){state.cash=x.cash;state.holdings=x.holdings||{};state.history=Array.isArray(x.history)?x.history:[]}}catch(e){}}
+ function saveAccount(){try{localStorage.setItem(STORE,JSON.stringify({cash:state.cash,holdings:state.holdings,history:state.history}))}catch(e){}renderPortfolio()}
+ function price(a=state.selected){return a?(state.prices[a.id]||a.price||0):0}
+ function status(s){$('paper-data-status').textContent=s}
+ function chartStatus(s){$('paper-chart-feed').textContent=s}
+ function initChart(){
+  const host=$('paper-asset-chart');
+  if(!window.LightweightCharts){host.innerHTML='<div class="paper-empty">Chart library unavailable. Reload the page to retry.</div>';return}
+  try{
+   state.chart=LightweightCharts.createChart(host,{width:host.clientWidth||640,height:270,layout:{background:{color:'#0d0e15'},textColor:'#a4a6b1'},grid:{vertLines:{color:'#ffffff0a'},horzLines:{color:'#ffffff0a'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:true},crosshair:{mode:0},handleScroll:true,handleScale:true});
+   state.line=state.chart.addSeries(LightweightCharts.LineSeries,{color:'#b8a0ff',lineWidth:2,priceLineVisible:true,lastValueVisible:true});
+   if(window.ResizeObserver)new ResizeObserver(()=>state.chart&&state.chart.applyOptions({width:host.clientWidth||640})).observe(host);
+  }catch(e){console.error('AUREX paper chart init',e);host.innerHTML='<div class="paper-empty">Could not initialise the chart.</div>'}
+ }
+ function addPoint(time,value){
+  if(!state.line||!Number.isFinite(value)||value<=0)return;
+  const t=Math.floor(time),last=state.points[state.points.length-1],p={time:t,value};
+  if(last&&last.time===t){last.value=value;state.line.update(p)}else{state.points.push(p);state.points=state.points.slice(-1800);state.line.update(p)}
+  const end=state.points[state.points.length-1].time,visible=state.points.filter(x=>x.time>=end-state.window),first=visible[0]||state.points[0];
+  $('paper-chart-last').textContent=money(value);
+  const delta=first&&first.value?(value/first.value-1)*100:0;
+  $('paper-chart-change').textContent=(delta>=0?'+':'')+delta.toFixed(3)+'%';
+  $('paper-chart-change').className=delta>=0?'positive':'negative';
+  $('paper-price').textContent=money(value);
+  $('paper-estimate').textContent=money((Number($('paper-quantity').value)||0)*value);
+  if(visible.length>1){try{state.chart.timeScale().setVisibleRange({from:visible[0].time,to:Math.max(end,visible[0].time+1)})}catch(e){}}
+ }
+ function stopUpdates(){if(state.socket){try{state.socket.onclose=null;state.socket.close()}catch(e){}state.socket=null}if(state.poll){clearInterval(state.poll);state.poll=null}}
+ async function getCryptoPrices(){
+  const r=await fetch(api('prices'),{cache:'no-store'});if(!r.ok)throw Error('AUREX crypto quote API '+r.status);
+  const rows=await r.json();const map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));
+  state.assets=crypto.map(base=>({id:base+'USDT',symbol:base+'/USDT',name:base+' · Crypto',price:map.get(base+'USDT')||0})).filter(a=>a.price>0);
+  state.assets.forEach(a=>state.prices[a.id]=a.price);
+ }
+ async function getStockPrices(){
+  const results=await Promise.all(stocks.map(async([symbol,name])=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(symbol),{cache:'no-store'});if(!r.ok)return null;const d=await r.json();return Number(d.price)>0?{id:'STOCK:'+symbol,symbol,name,price:Number(d.price)}:null}catch(e){return null}}));
+  state.assets=results.filter(Boolean);state.assets.forEach(a=>state.prices[a.id]=a.price);
  }
  function renderAssets(){
-  const q=$('#paper-search').value.toLowerCase(),list=assets.filter(a=>(a.name+' '+a.symbol).toLowerCase().includes(q)).slice(0,250);
-  $('#paper-count').textContent=list.length+' shown';
-  $('#paper-asset-list').innerHTML=list.map(a=>'<button class="paper-asset '+(selected&&selected.id===a.id?'active':'')+'" data-asset="'+a.id+'"><b>'+a.symbol+'</b><small>'+a.name+'</small><strong>'+money(price(a))+'</strong></button>').join('')||'<div class="paper-empty">No matching assets found.</div>';
-  $('.paper-asset').forEach(b=>b.addEventListener('click',()=>selectAsset(b.dataset.asset)));
+  const term=$('paper-search').value.trim().toLowerCase(),list=state.assets.filter(a=>(a.name+' '+a.symbol).toLowerCase().includes(term));
+  $('paper-count').textContent=list.length+' assets';
+  $('paper-asset-list').innerHTML=list.map(a=>'<button type="button" class="paper-asset '+(state.selected&&state.selected.id===a.id?'active':'')+'" data-asset-id="'+a.id+'"><b>'+a.symbol+'</b><small>'+a.name+'</small><strong>'+money(price(a))+'</strong></button>').join('')||'<div class="paper-empty">No assets available. Market data may be temporarily unavailable.</div>';
+  all('#paper-asset-list [data-asset-id]').forEach(b=>b.addEventListener('click',()=>selectAsset(b.dataset.assetId)));
  }
- function selectAsset(id){selected=assets.find(a=>a.id===id)||assets[0];if(!selected)return;$('#paper-symbol').textContent=selected.symbol;$('#paper-price').textContent=money(price(selected));renderAssets();updateEstimate()}
- function updateEstimate(){const qty=Number($('#paper-quantity').value)||0,val=qty*(selected?price(selected):0);$('#paper-estimate').textContent=money(val);$('#paper-cash').textContent=money(account.cash);const btn=$('#paper-submit');btn.textContent=side==='buy'?'Place simulated buy':'Place simulated sell';btn.classList.toggle('sell',side==='sell');btn.classList.toggle('buy',side==='buy')}
- function setSide(s){side=s;$('[data-order-side]').forEach(b=>b.classList.toggle('active',b.dataset.orderSide===s));updateEstimate()}
- function placeOrder(){
-  const qty=Number($('#paper-quantity').value),p=selected?price(selected):0,value=qty*p,hint=$('#paper-hint');
-  if(!selected||!Number.isFinite(qty)||qty<=0||!p){hint.textContent='Select an asset and enter a valid quantity.';return}
-  const id=selected.id,h=account.holdings[id];
-  if(side==='buy'){
-   if(value>account.cash+1e-8){hint.textContent='Insufficient virtual cash. Reduce the quantity or sell an asset first.';return}
-   const oldQty=h?h.qty:0,oldAvg=h?h.avg:0;account.cash-=value;account.holdings[id]={name:selected.name,symbol:selected.symbol,qty:oldQty+qty,avg:(oldQty*oldAvg+value)/(oldQty+qty),lastPrice:p};
+ function renderPortfolio(){
+  const entries=Object.entries(state.holdings),invested=entries.reduce((s,[id,h])=>s+h.qty*(state.prices[id]||h.lastPrice||h.avg),0),open=entries.reduce((s,[id,h])=>s+h.qty*((state.prices[id]||h.lastPrice||h.avg)-h.avg),0),equity=state.cash+invested,pnl=equity-10000;
+  $('paper-equity').textContent=money(equity);$('paper-pnl').textContent=(pnl>=0?'+':'')+money(pnl)+' · '+(pnl/10000*100).toFixed(2)+'%';$('paper-pnl').style.color=pnl>=0?'#83dfad':'#ff91a1';
+  $('paper-cash').textContent=money(state.cash);$('paper-cash-side').textContent=money(state.cash);$('paper-invested').textContent=money(invested);$('paper-open-pnl').textContent=(open>=0?'+':'')+money(open);$('paper-holding-count').textContent=entries.length+' assets';
+  $('paper-holdings').innerHTML=entries.length?entries.map(([id,h])=>{const p=state.prices[id]||h.lastPrice||h.avg,pl=(p-h.avg)*h.qty;return '<div class="paper-holding"><div><b>'+h.name+'</b><small>'+quantity(h.qty)+' units · Avg '+money(h.avg)+'</small></div><div><strong>'+money(p*h.qty)+'</strong><small class="'+(pl>=0?'positive':'negative')+'">'+(pl>=0?'+':'')+money(pl)+'</small></div></div>'}).join(''):'<div class="paper-empty">Your holdings will appear here after your first simulated purchase.</div>';
+  $('paper-history').innerHTML=state.history.length?state.history.slice(0,30).map(t=>'<tr><td>'+new Date(t.time).toLocaleString()+'</td><td>'+t.symbol+'</td><td class="'+t.side+'">'+t.side.toUpperCase()+'</td><td>'+quantity(t.qty)+'</td><td>'+money(t.price)+'</td><td>'+money(t.value)+'</td></tr>').join(''):'<tr><td colspan="6">No simulated orders yet.</td></tr>';
+ }
+ function updateTicket(){
+  const p=price(),q=Number($('paper-quantity').value)||0;$('paper-price').textContent=money(p);$('paper-estimate').textContent=money(q*p);$('paper-cash').textContent=money(state.cash);
+  const b=$('paper-submit');b.textContent=state.side==='buy'?'Place simulated buy':'Place simulated sell';b.classList.toggle('buy',state.side==='buy');b.classList.toggle('sell',state.side==='sell');
+ }
+ function selectAsset(id){state.selected=state.assets.find(a=>a.id===id)||state.assets[0];if(!state.selected)return;$('paper-symbol').textContent=state.selected.symbol;$('paper-chart-title').textContent=state.selected.symbol;renderAssets();updateTicket();loadAssetChart()}
+ async function loadAssetChart(){
+  const a=state.selected;if(!a||!state.line)return;stopUpdates();state.points=[];state.line.setData([]);$('paper-chart-title').textContent=a.symbol;chartStatus('Loading history…');
+  try{
+   let points=[];
+   if(state.kind==='crypto'){
+    const r=await fetch(api('klines',a.id),{cache:'no-store'});if(!r.ok)throw Error('Candle API '+r.status);
+    const rows=await r.json();points=rows.map(x=>({time:Math.floor(Number(x[0])/1000),value:Number(x[4])}));
+   }else{
+    const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(a.id.replace('STOCK:','')),{cache:'no-store'});if(!r.ok)throw Error('Stock quote '+r.status);const d=await r.json();points=[{time:Math.floor(Date.now()/1000)-60,value:Number(d.price)}];
+   }
+   const unique=new Map();points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0).forEach(p=>unique.set(p.time,p));state.points=Array.from(unique.values()).sort((x,y)=>x.time-y.time);
+   if(state.points.length)state.line.setData(state.points);else throw Error('No chart history');
+   state.chart.timeScale().fitContent();chartStatus(state.kind==='crypto'?'Binance Spot · live stream':'Stock quote · periodic refresh');
+  }catch(e){console.warn('AUREX paper asset history',e);chartStatus('History unavailable · waiting for live quote')}
+  const p=price();if(p)addPoint(Date.now()/1000,p);
+  if(state.kind==='crypto'){
+   try{state.socket=new WebSocket('wss://stream.binance.com:9443/ws/'+a.id.toLowerCase()+'@trade');state.socket.onopen=()=>chartStatus('Connected · Binance live trades');state.socket.onmessage=e=>{try{const d=JSON.parse(e.data);if(state.selected&&state.selected.id===a.id){const v=Number(d.p);state.prices[a.id]=v;addPoint(Number(d.T)/1000,v);renderAssets();renderPortfolio()}}catch(err){}};state.socket.onerror=()=>chartStatus('Live stream interrupted · using quote polling')}catch(e){chartStatus('Live stream unavailable · using quote polling')}
+   state.poll=setInterval(async()=>{if(!state.selected||state.selected.id!==a.id)return;try{const r=await fetch(api('prices'),{cache:'no-store'});if(!r.ok)throw Error();const rows=await r.json(),match=rows.find(x=>x.symbol===a.id);if(match){const v=Number(match.price);state.prices[a.id]=v;addPoint(Date.now()/1000,v);renderAssets();renderPortfolio();chartStatus('Connected · Binance quote polling')}}catch(e){chartStatus('Waiting for Binance quote…')}},3000);
   }else{
-   if(!h||qty>h.qty+1e-8){hint.textContent='You do not have enough units in this virtual portfolio to sell.';return}
-   account.cash+=value;h.qty-=qty;if(h.qty<=1e-8)delete account.holdings[id];else h.lastPrice=p;
+   state.poll=setInterval(async()=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(a.id.replace('STOCK:','')),{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json(),v=Number(d.price);state.prices[a.id]=v;addPoint(Date.now()/1000,v);renderAssets();renderPortfolio();chartStatus('Stock quote · refreshed periodically')}catch(e){chartStatus('Stock quote unavailable')}},15000);
   }
-  account.history.unshift({time:Date.now(),id,name:selected.symbol,side,qty,price:p,value});account.history=account.history.slice(0,100);save();$('#paper-quantity').value='';updateEstimate();hint.textContent='Simulated '+side+' completed at '+money(p)+'. No real order was sent.';
  }
- async function loadCrypto(){
-  try{
-   const [info,tickers]=await Promise.all([fetch('https://api.binance.com/api/v3/exchangeInfo').then(r=>{if(!r.ok)throw Error('exchange info');return r.json()}),fetch('https://api.binance.com/api/v3/ticker/price').then(r=>{if(!r.ok)throw Error('ticker');return r.json()})]);
-   const map=new Map(tickers.map(x=>[x.symbol,+x.price]));
-   assets=info.symbols.filter(x=>x.status==='TRADING'&&x.quoteAsset==='USDT'&&x.isSpotTradingAllowed).map(x=>({id:x.symbol,symbol:x.baseAsset+'/USDT',name:x.baseAsset+' · Crypto',price:map.get(x.symbol)||0})).filter(x=>x.price>0).sort((a,b)=>a.symbol.localeCompare(b.symbol));
-   assets.forEach(a=>prices[a.id]=a.price);
-   $('#paper-data-status').textContent='Crypto quotes · Binance Spot';
-  }catch(e){$('#paper-data-status').textContent='Crypto feed unavailable';console.warn('Paper trading crypto catalog',e)}
+ async function loadMarkets(){
+  state.kind=state.kind||'crypto';status('Connecting to market data…');
+  try{if(state.kind==='crypto'){await getCryptoPrices();status(state.assets.length+' crypto pairs · Binance Spot')}else{await getStockPrices();status(state.assets.length+' stock/ETF quotes')}}
+  catch(e){console.error('AUREX paper market load',e);status('Market data unavailable · retrying');state.assets=[]}
+  renderAssets();if(state.assets.length)selectAsset(state.selected&&state.assets.some(a=>a.id===state.selected.id)?state.selected.id:state.assets[0].id);
  }
- async function loadStocks(){
-  try{
-   const results=await Promise.all(stockList.map(async([symbol,name])=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(symbol));if(!r.ok)throw Error('quote');const d=await r.json();return d.price>0?{id:'STOCK:'+symbol,symbol,name,price:d.price}:null}catch(e){return null}}));
-   const stocks=results.filter(Boolean);stocks.forEach(a=>prices[a.id]=a.price);assets=stocks;
-   $('#paper-data-status').textContent=stocks.length?stocks.length+' stock/ETF quotes · Yahoo Finance':'Stock quotes unavailable';
-  }catch(e){$('#paper-data-status').textContent='Stock feed unavailable'}
+ function setSide(s){state.side=s;all('[data-order-side]').forEach(b=>b.classList.toggle('active',b.dataset.orderSide===s));updateTicket()}
+ function placeOrder(){
+  const a=state.selected,p=price(),q=Number($('paper-quantity').value),v=p*q,h=a&&state.holdings[a.id];
+  if(!a||!Number.isFinite(q)||q<=0||p<=0){$('paper-hint').textContent='Choose an asset with a valid market price and enter a quantity.';return}
+  if(state.side==='buy'){if(v>state.cash+1e-8){$('paper-hint').textContent='Insufficient virtual cash. Reduce quantity or sell a holding.';return}const old=h?h.qty:0,avg=h?h.avg:0;state.cash-=v;state.holdings[a.id]={name:a.name,symbol:a.symbol,qty:old+q,avg:(old*avg+v)/(old+q),lastPrice:p}}
+  else{if(!h||q>h.qty+1e-8){$('paper-hint').textContent='You do not hold enough units to sell.';return}state.cash+=v;h.qty-=q;if(h.qty<=1e-8)delete state.holdings[a.id];else h.lastPrice=p}
+  state.history.unshift({time:Date.now(),symbol:a.symbol,side:state.side,qty:q,price:p,value:v});state.history=state.history.slice(0,100);saveAccount();$('paper-quantity').value='';updateTicket();$('paper-hint').textContent='Simulated '+state.side+' completed at '+money(p)+'. No real order was sent.';askAI('I completed a simulated '+state.side+' of '+quantity(q)+' '+a.symbol+'. Explain how this affects my virtual cash and holdings.')
  }
- async function refreshPrices(){
-  if(type==='crypto'){
-   try{const r=await fetch('https://api.binance.com/api/v3/ticker/price');if(!r.ok)throw Error('price refresh');const rows=await r.json();const map=new Map(rows.map(x=>[x.symbol,+x.price]));assets.forEach(a=>{if(map.has(a.id))prices[a.id]=map.get(a.id)});$('#paper-data-status').textContent='Crypto prices refreshed · '+new Date().toLocaleTimeString()}catch(e){$('#paper-data-status').textContent='Price refresh delayed'}
-  }else{await loadStocks()}
-  renderAssets();renderAccount();if(selected)$('#paper-price').textContent=money(price(selected));updateEstimate();
+ function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight}
+ async function askAI(message){
+  if(state.aiBusy)return;state.aiBusy=true;addAIMessage('user',message);const btn=$('paper-coach-form').querySelector('button');btn.disabled=true;
+  const a=state.selected,qty=Number($('paper-quantity').value)||0;
+  try{const r=await fetch('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'You are AUREX AI, an educational guide for a paper trading simulator. Current asset '+(a?a.symbol:'none')+', price '+money(price())+', side '+state.side+', quantity '+qty+', estimated value '+money(qty*price())+', virtual cash '+money(state.cash)+'. Explain how to use the simulator and general trading concepts. Do not place orders or give personalised investment recommendations. User: '+message}]})});const d=await r.json();if(!r.ok)throw Error(d.error||'AI service unavailable');addAIMessage('assistant',d.reply||'I could not generate an explanation.')}
+  catch(e){addAIMessage('assistant','The AI guide is temporarily unavailable. You can still practise with the controls on this panel.')}
+  finally{state.aiBusy=false;btn.disabled=false}
  }
- async function switchType(next){type=next;$('[data-paper-type]').forEach(b=>b.classList.toggle('active',b.dataset.paperType===type));$('#paper-search').value='';assets=[];selected=null;$('#paper-asset-list').innerHTML='<div class="paper-empty">Loading '+type+' markets…</div>';if(refreshTimer)clearInterval(refreshTimer);if(type==='crypto'){await loadCrypto();refreshTimer=setInterval(refreshPrices,5000)}else{await loadStocks();refreshTimer=setInterval(refreshPrices,60000)}renderAssets();if(assets.length)selectAsset(assets[0].id)}
- $('[data-paper-type]').forEach(b=>b.addEventListener('click',()=>switchType(b.dataset.paperType)));
- $('[data-order-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.orderSide)));
- $('#paper-search').addEventListener('input',renderAssets);$('#paper-quantity').addEventListener('input',updateEstimate);$('#paper-submit').addEventListener('click',placeOrder);
- $('#paper-reset').addEventListener('click',()=>{if(confirm('Reset the virtual account to $10,000 and erase its simulated order history?')){account={cash:START,holdings:{},history:[]};save();$('#paper-hint').textContent='Virtual account reset to $10,000.'}});
- switchType('crypto');renderAccount();setSide('buy');
+ all('[data-paper-type]').forEach(b=>b.addEventListener('click',async()=>{state.kind=b.dataset.paperType;all('[data-paper-type]').forEach(x=>x.classList.toggle('active',x===b));state.selected=null;stopUpdates();await loadMarkets()}));
+ all('[data-order-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.orderSide)));
+ all('[data-paper-window]').forEach(b=>b.addEventListener('click',()=>{state.window=Number(b.dataset.paperWindow);all('[data-paper-window]').forEach(x=>x.classList.toggle('active',x===b));if(state.points.length){const end=state.points[state.points.length-1].time,vis=state.points.filter(x=>x.time>=end-state.window);if(vis.length>1)state.chart.timeScale().setVisibleRange({from:vis[0].time,to:Math.max(end,vis[0].time+1)})}}));
+ $('paper-search').addEventListener('input',renderAssets);$('paper-quantity').addEventListener('input',updateTicket);$('paper-submit').addEventListener('click',placeOrder);
+ $('paper-reset').addEventListener('click',()=>{if(confirm('Reset virtual account to $10,000 and erase history?')){state.cash=10000;state.holdings={};state.history=[];saveAccount();$('paper-hint').textContent='Virtual account reset to $10,000.'}});
+ all('[data-coach-prompt]').forEach(b=>b.addEventListener('click',()=>askAI(b.dataset.coachPrompt)));
+ $('paper-coach-form').addEventListener('submit',e=>{e.preventDefault();const input=$('paper-coach-input'),v=input.value.trim();if(v){input.value='';askAI(v)}});
+ loadAccount();initChart();renderPortfolio();setSide('buy');loadMarkets();setInterval(()=>{if(state.kind==='crypto')getCryptoPrices().then(()=>{renderAssets();renderPortfolio();updateTicket()}).catch(()=>{})},5000);
 })();
-
 </script></body></html>+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const fmt=(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
  function price(a){return prices[a.id]||a.price||0}
