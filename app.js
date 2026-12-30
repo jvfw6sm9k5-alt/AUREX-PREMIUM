@@ -175,3 +175,38 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  q(".lu-transparent-grid article,.lu-input-grid>div").forEach((el,i)=>g.fromTo(el,{y:45,opacity:0},{y:0,opacity:1,duration:.75,delay:(i%4)*.08,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 88%",once:true}}));
  q(".lu-cards button").forEach((el,i)=>g.fromTo(el,{y:65,rotate:(i-1)*5,opacity:0},{y:0,rotate:0,opacity:1,duration:.85,delay:i*.1,ease:"back.out(1.4)",scrollTrigger:{trigger:".lu-cards",start:"top 82%",once:true}}));
 })();
+
+/* AUREX AI concierge. Requires /api/assistant server endpoint; no secret keys in browser. */
+(function(){
+ const panel=document.getElementById("ax-chat-panel"),toggle=document.getElementById("ax-chat-toggle"),close=document.getElementById("ax-chat-close"),form=document.getElementById("ax-chat-form"),input=document.getElementById("ax-chat-input"),messages=document.getElementById("ax-chat-messages");
+ if(!panel||!toggle||!form)return;
+ const append=(text,who)=>{const el=document.createElement("div");el.className="ax-chat-message "+(who==="user"?"ax-user":"ax-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el};
+ const open=()=>{panel.hidden=false;toggle.setAttribute("aria-expanded","true");input.focus()};
+ const shut=()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false")};
+ toggle.addEventListener("click",()=>panel.hidden?open():shut());close.addEventListener("click",shut);
+ document.querySelectorAll("[data-ask]").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.ask;form.requestSubmit()}));
+ const history=[];
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const question=input.value.trim();if(!question)return;
+  append(question,"user");history.push({role:"user",content:question});input.value="";input.disabled=true;form.querySelector("button").disabled=true;
+  const typing=document.createElement("div");typing.className="ax-chat-typing";typing.textContent="AUREX Assistant is thinking…";messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;
+  try{
+   const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
+   if(!response.ok)throw new Error("Assistant service unavailable");
+   const data=await response.json();const answer=String(data.reply||"I couldn't prepare an answer just now. Please try again or contact support.");
+   typing.remove();append(answer,"bot");history.push({role:"assistant",content:answer});
+  }catch(err){typing.remove();append("The AI assistant isn't connected yet. Please use Contact Support for help, or try again later.","bot")}
+  finally{input.disabled=false;form.querySelector("button").disabled=false;input.focus()}
+ });
+ const modal=document.getElementById("ax-support-modal"),openSupport=document.getElementById("ax-support-open"),supportForm=document.getElementById("ax-support-form"),status=document.getElementById("ax-support-status");
+ openSupport?.addEventListener("click",()=>{modal.hidden=false;modal.querySelector("input").focus()});
+ modal?.querySelectorAll("[data-support-close]").forEach(b=>b.addEventListener("click",()=>modal.hidden=true));
+ supportForm?.addEventListener("submit",async e=>{
+  e.preventDefault();const submit=supportForm.querySelector("button[type=submit]");submit.disabled=true;status.textContent="Sending…";
+  const payload=Object.fromEntries(new FormData(supportForm).entries());
+  try{const r=await fetch("/api/support",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});if(!r.ok)throw new Error();status.textContent="Your request could not be sent. Please try again later.";if(r.ok){status.textContent="Your request has been sent. Thank you.";supportForm.reset()}}
+  catch{status.textContent="Support form service is not connected yet. Please try again later."}
+  finally{submit.disabled=false}
+ });
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){shut();if(modal)modal.hidden=true}});
+})();
