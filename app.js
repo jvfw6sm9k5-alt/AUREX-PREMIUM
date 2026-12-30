@@ -198,6 +198,17 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
   }catch(err){typing.remove();append("The AI assistant isn't connected yet. Please use Contact Support for help, or try again later.","bot")}
   finally{input.disabled=false;form.querySelector("button").disabled=false;input.focus()}
  });
+
+ const reviewModal=document.getElementById("ax-review-modal"),reviewOpen=document.getElementById("ax-review-open"),reviewForm=document.getElementById("ax-review-form"),reviewStatus=document.getElementById("ax-review-status");
+ reviewOpen?.addEventListener("click",()=>{reviewModal.hidden=false;reviewModal.querySelector("input").focus()});
+ reviewModal?.querySelectorAll("[data-review-close]").forEach(b=>b.addEventListener("click",()=>reviewModal.hidden=true));
+ reviewForm?.addEventListener("submit",async e=>{
+  e.preventDefault();const submit=reviewForm.querySelector("button[type=submit]");submit.disabled=true;reviewStatus.textContent="Submitting for verification…";
+  const payload=Object.fromEntries(new FormData(reviewForm).entries());
+  try{const r=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});if(!r.ok)throw new Error();reviewStatus.textContent="Thank you. Your review was submitted for verification.";reviewForm.reset()}
+  catch{reviewStatus.textContent="Review submission is not connected yet. Please contact AUREX support."}
+  finally{submit.disabled=false}
+ });
  const modal=document.getElementById("ax-support-modal"),openSupport=document.getElementById("ax-support-open"),supportForm=document.getElementById("ax-support-form"),status=document.getElementById("ax-support-status");
  openSupport?.addEventListener("click",()=>{modal.hidden=false;modal.querySelector("input").focus()});
  modal?.querySelectorAll("[data-support-close]").forEach(b=>b.addEventListener("click",()=>modal.hidden=true));
