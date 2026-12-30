@@ -116,12 +116,28 @@ forgot.addEventListener("click",async()=>{if(!aurexAuth){authMsg(authT("error"),
 document.getElementById("auth-signout").addEventListener("click",async()=>{if(!aurexAuth)return;const {error}=await aurexAuth.auth.signOut();if(error){authMsg(authT("error"),"error");return}authUser.hidden=true;authSetMode("login")});
 const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")window.setLanguage=function(lang){oldSetLanguage(lang);authRender()};authInit();
 
-/* Smooth scroll reveals and reading progress */
+/* AUREX motion engine — reveal, depth and scroll progress */
 (function(){
+ const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const progress=document.createElement("div");progress.className="aurex-progress";document.body.appendChild(progress);
  const header=document.querySelector(".header");
- const update=()=>{const max=document.documentElement.scrollHeight-window.innerHeight;progress.style.width=(max>0?window.scrollY/max*100:0)+"%";if(header)header.classList.toggle("is-scrolled",window.scrollY>24)};
- window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);update();
- const targets=document.querySelectorAll(".experience-tile,.academy-card,.price-card,.feature-visual,.feature-copy,.support-panel,.portal-inner");
- if("IntersectionObserver" in window){document.documentElement.classList.add("reveal-ready");targets.forEach(el=>el.classList.add("reveal-item"));const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -30px 0px"});targets.forEach(el=>observer.observe(el))}
+ const revealGroups=[".academy-card",".experience-tile",".price-card",".support-option",".result-card",".results-quote",".support-panel",".portal-inner",".feature-visual",".feature-copy",".manifesto-grid > *",".stat-strip > *"];
+ if(!reduce&&"IntersectionObserver" in window){
+  document.documentElement.classList.add("motion-ready");
+  revealGroups.forEach(selector=>document.querySelectorAll(selector).forEach((el,i)=>{el.classList.add("motion-reveal");el.style.setProperty("--reveal-delay",(i%4)*85+"ms")}));
+  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("motion-visible");observer.unobserve(entry.target)}}),{threshold:.12,rootMargin:"0px 0px -7% 0px"});
+  document.querySelectorAll(".motion-reveal").forEach(el=>observer.observe(el));
+ }
+ let ticking=false;
+ function update(){
+  const y=window.scrollY||0,max=document.documentElement.scrollHeight-window.innerHeight;
+  progress.style.transform="scaleX("+(max>0?Math.min(1,y/max):0)+")";
+  if(header)header.classList.toggle("is-scrolled",y>24);
+  if(!reduce){
+   document.querySelectorAll(".hero-orbit,.hero-emblem").forEach((el,i)=>{const speed=i===0?.045:i===1?.075:.035;el.style.setProperty("--scroll-y",(y*speed).toFixed(2)+"px")});
+  }
+  ticking=false;
+ }
+ window.addEventListener("scroll",()=>{if(!ticking){ticking=true;requestAnimationFrame(update)}},{passive:true});
+ window.addEventListener("resize",update,{passive:true});update();
 })();
