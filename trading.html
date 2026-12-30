@@ -395,8 +395,7 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  initChart();connectTicker();connectChartStream();pollMarket();setInterval(pollMarket,3000);loadScanner();setInterval(loadScanner,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCandles();loadScanner()}});
 })();
-
-
+</script>
 
 <style>
 /* Keep the public trade feed fixed-height as new trades arrive. */
