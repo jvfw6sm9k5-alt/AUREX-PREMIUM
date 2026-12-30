@@ -192,3 +192,73 @@ footer{padding:34px 7%;background:#070706}
 .quiz-feedback{margin-top:12px!important;color:#c6a35b!important}
 .quiz-feedback.is-correct{color:#b6cb91!important}
 @media(max-width:760px){.lesson-content{padding:19px 16px}.lesson-sections{grid-template-columns:1fr;gap:13px}.lesson-content-heading{font-size:7px}}
+
+
+/* AUREX — full landing-page art direction */
+:root{--bg:#08090d;--panel:#10131b;--panel2:#141925;--line:#252b38;--gold:#c7a45b;--muted:#9299a8;--ink:#f5f6fa}
+body{background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
+.topline{height:32px;background:#111521;color:#aeb5c4;border-bottom:1px solid #252b38;font-size:9px;letter-spacing:1.4px}
+.topline b{color:var(--gold)}
+.header{height:76px;padding:0 max(5%,calc((100% - 1240px)/2));background:#090b10ee;border-bottom:1px solid #242a36}
+.logo{font-size:19px;letter-spacing:2px}.logo-symbol{border-radius:9px;background:linear-gradient(145deg,#e2c47d,#9d7839);color:#0a0b0f;border:0;font-weight:900}
+.nav{gap:27px;color:#b4bac7;font-size:12px}.nav a:hover{color:#fff}
+.header-cta,.btn-gold{background:linear-gradient(110deg,#e3c77f,#b28b49);color:#11131a;border-radius:7px;font-size:11px;font-weight:800;padding:14px 19px;box-shadow:0 5px 22px #c7a45b22}
+.hero{min-height:660px;padding:100px max(8%,calc((100% - 1180px)/2)) 85px;background:radial-gradient(ellipse at 78% 46%,#b18a4420,transparent 34%),radial-gradient(ellipse at 18% 100%,#3b4b7020,transparent 40%),#08090d}
+.hero-content{max-width:660px}
+.eyebrow,.kicker{font-size:10px;letter-spacing:2px;color:#d5b875}
+.hero h1{font-size:clamp(58px,7.1vw,88px);line-height:.99;letter-spacing:-5px;margin:23px 0 20px}
+.hero h1 em,.manifesto h2 em,.section-head h2 em,.feature h2 em,.results h2 em,.support h2 em,.portal h2 em,.faq-intro h2 em,.closing-cta h2 em{color:#d4b46e}
+.hero-content>p{font-size:15px;line-height:1.8;color:#a7adba;max-width:510px}
+.hero-buttons{gap:22px}.btn-gold{padding:17px 22px}.btn-quiet{font-size:12px}
+.hero-foot{font-size:10px;color:#a0a7b4;margin-top:42px}
+.hero-emblem{right:13%;top:22%;width:340px;height:340px;filter:drop-shadow(0 0 45px #c6a35b24)}
+.emblem-outer{width:290px;height:290px;border:1px solid #d2b36b65;box-shadow:inset 0 0 50px #c6a35b0b,0 0 70px #c6a35b12}
+.emblem-inner{width:215px;height:215px;border-color:#d2b36b55}
+.emblem-letter{font-size:145px;color:#d5b875}
+.hero-orbit{border-color:#d2b36b20}.orbit-b{border-color:#d2b36b40}
+.hero-bottom{left:max(8%,calc((100% - 1180px)/2));right:max(8%,calc((100% - 1180px)/2));font-size:9px}
+.section{padding:100px max(8%,calc((100% - 1180px)/2))}
+.manifesto{background:#0d1017;border-top:1px solid #222938;border-bottom:1px solid #222938}
+.manifesto-grid{gap:8%;margin:25px 0 55px}.manifesto h2,.section-head h2,.feature h2,.results h2,.support h2,.portal h2,.faq-intro h2{font-size:clamp(36px,4.2vw,56px);letter-spacing:-2.7px}
+.manifesto-grid p,.section-head>p,.feature-copy>p,.results-head>p,.support p,.portal p{font-size:14px;line-height:1.85;color:#a2a9b7}
+.stat-strip{border-color:#2a3040}.stat-strip strong{font-size:34px;color:#d4b46e}
+.academies{background:#08090d}
+.section-head{margin-bottom:38px}.section-head>p{max-width:360px}
+.academy-grid{gap:18px}
+.academy-card{padding:0 0 25px;background:linear-gradient(160deg,#151a25,#0e1118);border:1px solid #2b3241;border-radius:13px;overflow:hidden;transition:transform .35s ease,border-color .35s,box-shadow .35s}
+.academy-card:hover{transform:translateY(-8px);border-color:#c6a35b80;box-shadow:0 22px 65px #0008}
+.academy-art{height:205px;margin:0 0 20px;border-radius:0;border:0;background:radial-gradient(circle at 50% 45%,#c6a35b20,transparent 48%),linear-gradient(135deg,#1c2432,#10131b)}
+.art-crypto{background:radial-gradient(circle at 50% 45%,#d8a74b24,transparent 45%),linear-gradient(135deg,#1b202c,#10131b)}
+.art-commerce{background:radial-gradient(circle at 50% 45%,#7184a522,transparent 48%),linear-gradient(135deg,#1b2230,#10131b)}
+.card-meta,.academy-card h3,.academy-card>p,.academy-card .card-action{margin-left:23px;margin-right:23px}
+.card-meta{color:#d1b16d;font-size:9px}
+.academy-card h3{font-size:21px;letter-spacing:-.5px;margin-top:16px}
+.academy-card>p{font-size:12px;line-height:1.8;color:#a0a7b4;min-height:65px}
+.card-action{border:0;border-top:1px solid #303747;padding:16px 0 0;background:none;color:#e2c77f;font-size:11px;font-weight:700;text-align:left;cursor:pointer}
+.experience{background:#0d1119}.experience-head{display:flex;align-items:end;justify-content:space-between;gap:40px;margin:25px 0 40px}.experience-head h2{font:800 clamp(36px,4vw,54px)/1.1 Manrope;letter-spacing:-2px}.experience-head p{max-width:390px;color:#a3aab8;font-size:14px;line-height:1.8}
+.experience-grid{gap:16px}.experience-tile{background:#141a25;border:1px solid #2b3241;border-radius:12px;padding:27px;min-height:250px}.experience-tile>span{color:#d1b16d;font-size:9px;letter-spacing:1.6px}.experience-icon{color:#d6b66f;font-size:34px;margin:25px 0 18px}.experience-tile h3{font-size:18px}.experience-tile p{font-size:12px;line-height:1.8;color:#a1a9b8}
+.feature{background:#08090d;gap:7%}.feature-visual{background:#111722;border:1px solid #2c3443;border-radius:14px;padding:24px}
+.screen{border-color:#343d4e;background:#0b0f16;border-radius:9px}.screen-top{color:#d3b36e}.screen-sidebar{background:#121925}.screen-main{background:#0d121c}.mock-chart{background:linear-gradient(180deg,#192638,#101722)}
+.feature-copy{max-width:480px}.feature-list li{color:#c2c8d2;border-color:#2b3240;font-size:12px;padding:13px 0}
+.results{background:#0e121b}.result-card,.results-quote{background:#151b27;border:1px solid #2c3443;border-radius:13px;padding:30px}.result-card h3{font-size:23px}.result-card p{font-size:13px;color:#a5adbc;line-height:1.8}.sim-fields input{background:#0c1018;border:1px solid #343c4b;border-radius:6px;color:#fff;padding:12px}.sim-output{border-color:#343c4b}.sim-output strong{color:#dfc17a}
+.membership{background:#08090d}.pricing-grid{gap:17px}.price-card{background:linear-gradient(155deg,#151a25,#0e1118);border:1px solid #2c3442;border-radius:13px;padding:29px}.price-card.featured{border-color:#c6a35b;box-shadow:0 0 45px #c6a35b12}.price-card h3{font-size:23px}.price-card p{color:#a3aab8;line-height:1.8;font-size:13px}.price-from{color:#e1c47c;font-size:28px}.price-link{color:#e1c47c;border-top:1px solid #303747;padding-top:17px}
+.support{background:#0e121b}.support-panel{background:linear-gradient(120deg,#171d29,#10141d);border:1px solid #303849;border-radius:15px;padding:48px}.support-options .support-option{border-bottom:1px solid #303747;padding:20px 0}.support-option p{font-size:12px}
+.portal{background:#08090d}.portal-inner{border:1px solid #333b4a;border-radius:15px;background:radial-gradient(ellipse at 75% 15%,#c6a35b14,transparent 45%),#111620;padding:55px}
+footer{background:#08090d;border-top:1px solid #252c39;padding:35px max(8%,calc((100% - 1180px)/2));color:#8f97a7}
+.legal{background:#08090d;color:#697182;padding:15px max(8%,calc((100% - 1180px)/2));border-top:1px solid #202633}
+.faq-section{display:grid;grid-template-columns:.8fr 1.2fr;gap:9%;background:#0e121b;border-top:1px solid #252c39}
+.faq-intro h2{font:800 clamp(38px,4.4vw,56px)/1.1 Manrope;letter-spacing:-2.5px;margin:20px 0}
+.faq-intro p,.faq-list p{color:#a4acbb;font-size:13px;line-height:1.8}
+.faq-list details{border-bottom:1px solid #303747;padding:20px 0}
+.faq-list summary{cursor:pointer;list-style:none;font-size:15px;font-weight:700;color:#f1f2f5;display:flex;justify-content:space-between;gap:20px}
+.faq-list summary:after{content:"+";color:#d7b970;font-size:21px;font-weight:400}
+.faq-list details[open] summary:after{content:"−"}
+.faq-list p{margin:14px 30px 0 0}
+.closing-cta{position:relative;overflow:hidden;text-align:center;padding:110px 20px;background:radial-gradient(ellipse at 50% 0%,#b28b4922,transparent 55%),#090b10;border-top:1px solid #292f3c}
+.closing-cta h2{font:800 clamp(44px,6vw,72px)/1.02 Manrope;letter-spacing:-3px;margin:23px 0}
+.closing-cta p{color:#a3aab8;font-size:14px;margin-bottom:28px}
+.closing-cta .btn-gold{display:inline-block}
+.course-modal .academy-room,.auth-card{background:#111722;border-color:#30394a;border-radius:14px}
+.room-sidebar{background:#0c111a;border-color:#293243}.room-content{background:#101621}.lesson-content{background:#151c28;border-color:#30394a}
+@media(max-width:850px){.hero-emblem{opacity:.22;right:-6%;top:22%}.section{padding:75px 6%}.hero{padding:85px 7% 80px}.experience-head{display:block}.experience-head p{margin-top:20px}.faq-section{grid-template-columns:1fr;gap:25px}.support-panel{padding:30px}}
+@media(max-width:620px){.topline{padding:0 5%;font-size:7px}.header{padding:0 5%;height:68px}.nav{display:none}.header-actions{gap:9px}.header-cta{display:none}.hero{min-height:620px;padding:80px 7% 75px}.hero h1{font-size:54px;letter-spacing:-3px}.hero-content>p{font-size:13px}.hero-emblem{right:-34%;top:28%;transform:scale(.8)}.hero-bottom{left:7%;right:7%;font-size:7px;gap:10px}.section{padding:70px 6%}.manifesto-grid{grid-template-columns:1fr;gap:22px}.stat-strip{grid-template-columns:repeat(2,1fr)}.academy-grid,.experience-grid,.pricing-grid,.results-grid{grid-template-columns:1fr}.academy-art{height:175px}.experience-head h2{font-size:38px}.feature{grid-template-columns:1fr}.feature-visual{margin-bottom:30px}.support-panel{grid-template-columns:1fr}.portal-inner{padding:30px 23px}.faq-section{display:block}.faq-list{margin-top:25px}.closing-cta{padding:80px 20px}}
