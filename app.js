@@ -155,3 +155,23 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  if(accent)accent.textContent=accent.textContent;
  window.addEventListener("beforeunload",()=>lenis?.destroy(),{once:true});
 })();
+
+/* AUREX interactive card draw and section-specific motion */
+(function(){
+ const cards=[...document.querySelectorAll("[data-path-card]")];
+ const descriptions={trading:"Your path: Trading & Market Analysis. Start with market foundations, price action and risk management.",crypto:"Your path: Crypto Foundations. Start with blockchain, wallets, exchanges and safe custody.",commerce:"Your path: E-commerce & Dropshipping. Start with product research, store fundamentals and operations."};
+ cards.forEach(card=>card.addEventListener("click",()=>{
+  cards.forEach(c=>c.classList.remove("active"));card.classList.add("active");
+  const result=document.getElementById("lu-card-result");if(result)result.textContent=descriptions[card.dataset.pathCard];
+  const course=document.querySelector('[data-course="'+card.dataset.pathCard+'"]');if(course)course.click();
+ }));
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!window.gsap||!window.ScrollTrigger)return;
+ const g=window.gsap;g.registerPlugin(ScrollTrigger);
+ const q=s=>g.utils.toArray(s);
+ q(".lu-product").forEach((el,i)=>g.fromTo(el,{y:75,opacity:0,rotateX:5},{y:0,opacity:1,rotateX:0,duration:1,ease:"power3.out",delay:i*.1,scrollTrigger:{trigger:".lu-product-grid",start:"top 80%",once:true}}));
+ q(".lu-supported-list a").forEach((el,i)=>g.fromTo(el,{x:-50,opacity:0},{x:0,opacity:1,duration:.75,delay:i*.1,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 88%",once:true}}));
+ q(".lu-screen").forEach(el=>g.fromTo(el,{y:90,rotateY:-10,opacity:0},{y:0,rotateY:-4,opacity:1,duration:1.2,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 82%",once:true}}));
+ q(".lu-specs>div").forEach((el,i)=>g.fromTo(el,{y:35,opacity:0},{y:0,opacity:1,duration:.7,delay:i*.08,ease:"power2.out",scrollTrigger:{trigger:".lu-specs",start:"top 84%",once:true}}));
+ q(".lu-transparent-grid article,.lu-input-grid>div").forEach((el,i)=>g.fromTo(el,{y:45,opacity:0},{y:0,opacity:1,duration:.75,delay:(i%4)*.08,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 88%",once:true}}));
+ q(".lu-cards button").forEach((el,i)=>g.fromTo(el,{y:65,rotate:(i-1)*5,opacity:0},{y:0,rotate:0,opacity:1,duration:.85,delay:i*.1,ease:"back.out(1.4)",scrollTrigger:{trigger:".lu-cards",start:"top 82%",once:true}}));
+})();
