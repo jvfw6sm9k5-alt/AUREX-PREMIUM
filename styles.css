@@ -353,3 +353,16 @@ body>*:not(.pointer-glow):not(.aurex-progress){position:static}
 .academy-card,.price-card,.experience-tile,.result-card{transform:perspective(1000px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
 .academy-card.cinema-in,.price-card.cinema-in,.experience-tile.cinema-in,.result-card.cinema-in{transform:perspective(1000px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))}
 @media(max-width:760px){.hero{min-height:660px;padding-top:90px}.hero h1{font-size:clamp(56px,13vw,88px)}.hero-emblem{right:-15%;top:35%;opacity:.22}.academy-grid{grid-template-columns:1fr}.academy-art{height:240px}.academy-card{min-height:0}.section-head h2{font-size:54px}.experience-head h2{font-size:56px}}
+
+
+/* Lenis / GSAP choreographed motion */
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+.lenis.lenis-stopped{overflow:hidden}
+.kinetic-word{display:inline-block;overflow:hidden;vertical-align:bottom;will-change:transform,opacity}
+.hero h1 .kinetic-word{padding-bottom:.06em}
+.cinema-reveal{opacity:1;filter:none;transform:none}
+.academy-card,.experience-tile,.price-card,.result-card{transform-style:preserve-3d;backface-visibility:hidden}
+.hero-emblem,.hero-orbit{will-change:transform}
+@media(prefers-reduced-motion:reduce){.kinetic-word{display:inline}.hero h1 em{animation:none}}
