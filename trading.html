@@ -1045,7 +1045,7 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
     if(!response.ok)throw Error('Stock history HTTP '+response.status);
     const data=await response.json();points=(data.points||[]).map(x=>({time:Number(x.time),value:Number(x.price)}));
    }
-   state.points=points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0).slice(-1500);
+   const clean=points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)&&p.value>0).sort((a,b)=>a.time-b.time);const unique=new Map();clean.forEach(p=>unique.set(Math.floor(p.time),{time:Math.floor(p.time),value:p.value}));state.points=Array.from(unique.values()).slice(-1500);
    if(state.points.length)state.line.setData(state.points);
    renderChartStatus(state.points.length?'History loaded · connecting live updates':'No historical points received');
   }catch(e){console.warn('Paper chart history',e);renderChartStatus('History unavailable · waiting for live quote')}
