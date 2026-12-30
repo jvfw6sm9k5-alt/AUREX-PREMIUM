@@ -134,3 +134,35 @@ footer{padding:34px 7%;background:#070706}
 .card-action:hover{color:#f0d18b;letter-spacing:.5px}
 @media(max-width:900px){.academies{padding-top:100px;padding-bottom:100px}.academy-grid{gap:14px}.academy-art{height:205px}.academy-card{min-height:430px}.academy-card h3{font-size:17px}}
 @media(max-width:680px){.academies{padding-top:85px;padding-bottom:90px}.academies .section-head{margin-bottom:35px}.academy-grid{grid-template-columns:1fr;gap:18px}.academy-card{min-height:0;padding-bottom:26px}.academy-art{height:235px}.academy-card p{min-height:0}.academy-card h3{font-size:21px}}
+
+
+/* AUREX Learning Room */
+.course-modal{z-index:80;padding:22px}
+.academy-room{position:relative;z-index:1;width:min(1180px,100%);height:min(790px,92vh);display:grid;grid-template-columns:370px 1fr;background:#0b0b09;border:1px solid #8e713e;box-shadow:0 30px 120px #000;overflow:hidden}
+.room-sidebar{display:flex;flex-direction:column;min-height:0;padding:32px 26px;background:linear-gradient(160deg,#17150f,#0c0c0a 70%);border-right:1px solid #ffffff16}
+.room-brand{font:800 13px Manrope;letter-spacing:2px;margin-bottom:35px}.room-brand span{color:#d2ad62}
+.room-sidebar h2{font:700 28px/1.15 Manrope;letter-spacing:-1px;margin:13px 0 10px}.room-sidebar>p{font-size:11px;line-height:1.7;color:#9d978b;margin:0 0 22px}
+.room-progress{padding:15px 0 20px;border-top:1px solid #ffffff17;border-bottom:1px solid #ffffff17}
+.room-progress>div:first-child{display:flex;justify-content:space-between;align-items:center;color:#9c875e;font-size:8px;letter-spacing:1.4px}.room-progress b{font:600 14px Manrope;color:#d2ad62}
+.room-progress-track{height:3px;background:#2b271e;margin-top:12px}.room-progress-track i{display:block;width:0;height:100%;background:#d2ad62;transition:width .3s}
+.room-modules{overflow:auto;min-height:0;flex:1;padding:16px 0}
+.room-module{margin-bottom:17px}.room-module-heading{font-size:8px;letter-spacing:1.2px;color:#a68a50;margin-bottom:8px}.room-module-heading span{display:block;font:600 12px Manrope;letter-spacing:0;color:#e9e2d4;margin-top:5px}
+.room-lesson{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 8px;background:transparent;border:1px solid transparent;color:#aaa397;font-size:10px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.room-lesson:hover,.room-lesson.active{background:#c6a35b12;border-color:#c6a35b42;color:#f4f0e7}
+.room-lesson-number{font-size:8px;color:#a88a4e}.room-lesson i{font-style:normal;margin-left:auto;color:#c6a35b}
+.room-lesson.done .room-lesson-number{color:#b8c69b}
+.room-access-note{border-top:1px solid #ffffff17;padding-top:13px;color:#807969;font-size:9px;line-height:1.6}
+.room-content{min-width:0;display:flex;flex-direction:column;padding:27px 34px;background:radial-gradient(ellipse at 70% 30%,#87652b18,transparent 42%),#0b0b09}
+.room-topline{display:flex;justify-content:space-between;gap:15px;color:#a68a50;font-size:8px;letter-spacing:1.5px;border-bottom:1px solid #ffffff16;padding:8px 0 18px}
+.lesson-stage{position:relative;max-width:690px;width:100%;margin:auto;padding:30px 0}
+.lesson-stage-mark{position:absolute;right:15px;top:0;font:800 170px Manrope;color:#c6a35b0a;line-height:1;pointer-events:none}
+.lesson-stage h3{position:relative;font:700 clamp(27px,3vw,42px)/1.13 Manrope;letter-spacing:-1.5px;margin:18px 0 12px;max-width:560px}
+.lesson-stage>p{position:relative;color:#aaa397;font-size:12px;line-height:1.9;max-width:550px}
+.video-placeholder{height:clamp(190px,27vw,330px);margin:28px 0 0;border:1px solid #6f5730;background:radial-gradient(ellipse at center,#6d52221e,transparent 60%),linear-gradient(145deg,#17150f,#090908);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.video-play{width:54px;height:54px;border:1px solid #d2ad62;border-radius:50%;display:grid;place-items:center;padding-left:3px;color:#d2ad62;font-size:16px;box-shadow:0 0 35px #c6a35b22}
+.video-placeholder>span{font-size:8px;letter-spacing:2px;color:#d2ad62}.video-placeholder small{font-size:7px;letter-spacing:1.3px;color:#777}
+.lesson-bottom{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:20px;border-top:1px solid #ffffff16;padding-top:17px}
+.lesson-bottom>span{font-size:8px;letter-spacing:1.5px;color:#a68a50}
+.lesson-bottom button{background:#c6a35b;color:#100e09;border:0;padding:13px 17px;font-size:9px;font-weight:700;cursor:pointer}
+.room-footnote{border-top:1px solid #ffffff16;padding-top:15px;color:#665b45;font-size:7px;letter-spacing:1.5px}
+@media(max-width:760px){.academy-room{height:94vh;grid-template-columns:1fr;grid-template-rows:minmax(260px,42%) 1fr;overflow:auto}.room-sidebar{padding:23px 20px;border-right:0;border-bottom:1px solid #ffffff16}.room-brand{margin-bottom:17px}.room-sidebar h2{font-size:23px}.room-sidebar>p{margin-bottom:12px}.room-progress{padding:10px 0}.room-modules{max-height:170px}.room-module{margin-bottom:10px}.room-content{padding:20px}.lesson-stage{padding:20px 0}.video-placeholder{height:190px}.lesson-stage-mark{font-size:110px}}
