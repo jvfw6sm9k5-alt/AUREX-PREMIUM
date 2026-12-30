@@ -170,6 +170,7 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
  .trades-panel{height:390px;min-height:390px;max-height:390px}
 }
 
+.chart-attribution{font-size:8px;color:#777987;margin-top:6px;text-align:right}.chart-attribution a{color:#aaa4bf;text-decoration:underline;text-underline-offset:2px}
 </style></head><body>
 <header class="top wrap"><a class="brand" href="index.html"><b>A</b>AUREX.</a><nav><a href="#overview">Overview</a><a href="#curriculum">Curriculum</a><a href="#preview">Lesson preview</a><a href="#assessment">Assessment</a></nav><a class="back" href="index.html">← Back to AUREX</a></header>
 <main>
@@ -190,7 +191,8 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
     <div class="chart-top"><div><span class="eyebrow">LIVE PRICE CHART</span><h3 id="chart-symbol">BTC / USDT</h3></div><div class="intervals"><button class="selected" data-interval="1m">1m</button><button data-interval="5m">5m</button><button data-interval="15m">15m</button><button data-interval="1h">1H</button><button data-interval="4h">4H</button><button data-interval="1d">1D</button></div></div>
     <div class="chart-meta"><span>LAST PRICE <b id="chart-price">—</b></span><span>24H CHANGE <b id="chart-change">—</b></span><span>24H HIGH <b id="chart-high">—</b></span><span>24H LOW <b id="chart-low">—</b></span></div>
     <div id="aurex-live-chart" role="img" aria-label="Live candlestick price chart"></div>
-    <div class="chart-foot"><span><i></i> LIVE EXCHANGE DATA</span><span>Source: Binance Spot · USDT pairs</span></div>
+    <div class="chart-foot"><span><i></i> LIVE EXCHANGE DATA</span><span>Source: Binance Spot · USDT pairs</span><span class="chart-attribution">Charting by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a></span>
+   </div>
    </div>
    <aside class="trades-panel"><div class="panel-heading"><div><span class="eyebrow">PUBLIC EXCHANGE FEED</span><h3>Live trades</h3></div><span class="live-pill"><i></i> LIVE</span></div><div class="trade-head"><span>PRICE (USDT)</span><span>AMOUNT</span><span>TIME</span></div><div id="live-trades" class="live-trades"><div class="feed-empty">Waiting for public trades…</div></div></aside>
   </div>
@@ -302,7 +304,7 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   const host=q('#aurex-live-chart');
   if(!window.LightweightCharts){host.innerHTML='<div class="feed-empty">Chart library unavailable. Reload to retry.</div>';return}
   try{
-   chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:360,layout:{background:{color:'#11121a'},textColor:'#9da1ad'},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:false},crosshair:{mode:0},handleScroll:true,handleScale:true});
+   chart=LightweightCharts.createChart(host,{width:host.clientWidth,height:360,layout:{background:{color:'#11121a'},textColor:'#9da1ad',attributionLogo:false},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:false},crosshair:{mode:0},handleScroll:true,handleScale:true});
    candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#65d5a1',downColor:'#f07889',borderUpColor:'#65d5a1',borderDownColor:'#f07889',wickUpColor:'#65d5a1',wickDownColor:'#f07889'});
    if(window.ResizeObserver)new ResizeObserver(()=>chart&&chart.applyOptions({width:host.clientWidth})).observe(host);
    loadCandles();
