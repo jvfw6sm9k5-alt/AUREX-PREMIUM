@@ -568,3 +568,10 @@ body{background:var(--ax-ink);color:#f5f6f8}
 .ax-reviews-empty button{margin-top:12px;padding:14px 18px;border:0;background:#b8a0ff;color:#100e16;font-weight:700;font-size:10px;cursor:pointer}
 .ax-review-note{display:flex;gap:28px;align-items:start;margin-top:35px;padding-top:20px;border-top:1px solid #35333e}.ax-review-note span{white-space:nowrap;color:#b8a0ff;font-size:8px;letter-spacing:1.6px}.ax-review-note p{margin:0;color:#858a96;font-size:10px;line-height:1.8}
 @media(max-width:700px){.ax-reviews{padding:75px 7%}.ax-reviews-head{display:block}.ax-reviews-head>p{margin-top:20px}.ax-reviews-empty{padding:25px}.ax-review-note{display:block}.ax-review-note p{margin-top:10px}}
+
+
+/* Member Access: the full-name field is visible only during account creation. */
+#auth-overlay #name-field[hidden]{display:none!important}
+#auth-overlay #name-field:not([hidden]){display:flex}
+#auth-overlay .auth-tabs{display:flex;gap:8px}
+#auth-overlay .auth-tab{cursor:pointer}
