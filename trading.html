@@ -352,7 +352,15 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
 
 
 
-</script><script>/* AUREX PAPER TRADING CONTROLLER v3 */
+</script><script>
+/* Keep the public trade feed fixed-height as new trades arrive. */
+.market-grid{align-items:stretch}
+.trades-panel{height:470px;min-height:470px;max-height:470px;box-sizing:border-box;overflow:hidden}
+.live-trades{height:0;min-height:0;max-height:none;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#51466f transparent}
+.live-trades .trade-row{flex:0 0 auto;min-height:34px;box-sizing:border-box}
+@media(max-width:760px){.trades-panel{height:390px;min-height:390px;max-height:390px}}
+
+/* AUREX PAPER TRADING CONTROLLER v3 */
 (function(){
  'use strict';
  const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
