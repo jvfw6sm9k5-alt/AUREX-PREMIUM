@@ -733,3 +733,46 @@ body::before{
   background-image:none!important;
 }
 @media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
+
+/* AUREX neon atmosphere: dark surfaces with clearly visible moving violet light. */
+@keyframes aurexNeonFlow{
+  0%{background-position:0% 0%,100% 100%,50% 0%,0% 50%}
+  50%{background-position:100% 45%,0% 20%,100% 100%,100% 50%}
+  100%{background-position:0% 0%,100% 100%,50% 0%,0% 50%}
+}
+html,body{background-color:#08090e!important}
+body{
+  background-image:
+    radial-gradient(ellipse 42% 34% at 8% 18%,rgba(139,82,255,.22),transparent 75%),
+    radial-gradient(ellipse 38% 32% at 92% 72%,rgba(103,66,235,.19),transparent 76%),
+    radial-gradient(ellipse 30% 28% at 52% 48%,rgba(179,132,255,.12),transparent 78%)!important;
+  background-size:190% 190%,190% 190%,180% 180%!important;
+  background-attachment:fixed!important;
+  animation:aurexNeonFlow 26s ease-in-out infinite!important;
+}
+/* Sections keep their near-black fill; neon pools stay around the edges, behind content. */
+.hero,.lu-products,.lu-supported,.lu-watch,.lu-numbers,.lu-features,
+.lu-transparent,.lu-input,.lu-compare,.lu-community,.lu-draw,
+.membership,.closing-cta,.faq-section,.portal,.ax-reviews,.ax-help{
+  background-color:#090a10!important;
+  background-image:
+    radial-gradient(ellipse 48% 42% at 0% 0%,rgba(151,99,255,.25),transparent 72%),
+    radial-gradient(ellipse 44% 38% at 100% 100%,rgba(112,75,245,.20),transparent 74%),
+    radial-gradient(ellipse 28% 28% at 80% 10%,rgba(191,153,255,.10),transparent 78%)!important;
+  background-size:180% 180%,190% 190%,170% 170%!important;
+  animation:aurexNeonFlow 32s ease-in-out infinite!important;
+}
+/* Cards get a restrained violet edge-glow, not a wash over their text. */
+.lu-products .product-card,.lu-products article,.lu-supported article,
+.lu-features article,.lu-community article,.membership-card,
+.portal-card,.ax-reviews-empty,.ax-help-card,.closing-cta>div{
+  background-color:rgba(15,14,25,.96)!important;
+  box-shadow:inset 0 0 0 1px rgba(173,139,255,.10),0 0 24px rgba(120,78,235,.08)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body,.hero,.lu-products,.lu-supported,.lu-watch,.lu-numbers,.lu-features,
+  .lu-transparent,.lu-input,.lu-compare,.lu-community,.lu-draw,
+  .membership,.closing-cta,.faq-section,.portal,.ax-reviews,.ax-help{
+    animation:none!important;
+  }
+}
