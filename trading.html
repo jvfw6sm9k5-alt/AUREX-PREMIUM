@@ -309,6 +309,24 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  function connectTicker(){
   try{if(tickerSocket)tickerSocket.close();tickerSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
    tickerSocket.onopen=()=>status(true,'Connected · Binance Spot');
+   tickerSocket.onmessage=e=>{try{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;renderTicker(d)}catch(err){console.warn('Ticker message error',err)}};
+   tickerSocket.onclose=()=>{status(false,'Using live price polling · reconnecting…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,5000)};
+   tickerSocket.onerror=()=>status(false,'Using live price polling');
+  }catch(err){status(false,'Using live price polling');console.error(err)}
+ }
+ function renderTicker(d){
+  const sym=d.s,price=+d.c,change=+d.P,p=q('#price-'+sym),ch=q('#change-'+sym);
+  if(p)p.textContent=money(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}
+  if(sym===activeSymbol){q('#chart-price').textContent=money(price);q('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';q('#chart-change').className=change>=0?'positive':'negative';q('#chart-high').textContent=money(d.h);q('#chart-low').textContent=money(d.l)}
+  q('#market-updated').textContent='Last update '+new Date(d.E||Date.now()).toLocaleTimeString();
+ }
+ async function pollMarket(){
+  try{const r=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(symbols)));if(!r.ok)throw Error('ticker HTTP '+r.status);const rows=await r.json();rows.forEach(d=>renderTicker(d));status(true,'Connected · Binance market data')}
+  catch(e){status(false,'Market data temporarily unavailable');console.warn('AUREX ticker polling failed',e)}
+ }
+
+  try{if(tickerSocket)tickerSocket.close();tickerSocket=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
+   tickerSocket.onopen=()=>status(true,'Connected · Binance Spot');
    tickerSocket.onmessage=e=>{try{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;const sym=d.s,price=+d.c,change=+d.P;const p=q('#price-'+sym),ch=q('#change-'+sym);if(p)p.textContent=money(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}if(sym===activeSymbol){q('#chart-price').textContent=money(price);q('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';q('#chart-change').className=change>=0?'positive':'negative';q('#chart-high').textContent=money(d.h);q('#chart-low').textContent=money(d.l)}q('#market-updated').textContent='Last update '+new Date(d.E).toLocaleTimeString()}catch(err){console.warn('Ticker message error',err)}};
    tickerSocket.onclose=()=>{status(false,'Reconnecting to market…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,4000)};
    tickerSocket.onerror=()=>status(false,'Market connection interrupted');
@@ -335,7 +353,7 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  function selectSymbol(sym){activeSymbol=sym;qa('.ticker-card').forEach(x=>x.classList.toggle('active',x.dataset.symbol===sym));q('#chart-symbol').textContent=sym.replace('USDT',' / USDT');tradeRows=[];renderTrades();loadCandles();connectChartStream()}
  qa('.ticker-card').forEach(x=>x.addEventListener('click',()=>selectSymbol(x.dataset.symbol)));
  qa('.intervals button').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;qa('.intervals button').forEach(x=>x.classList.toggle('selected',x===b));loadCandles();connectChartStream()}));
- initChart();connectTicker();connectChartStream();loadScanner();setInterval(loadScanner,60000);
+ initChart();connectTicker();connectChartStream();pollMarket();setInterval(pollMarket,3000);loadScanner();setInterval(loadScanner,60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCandles();loadScanner()}});
 })();
 
