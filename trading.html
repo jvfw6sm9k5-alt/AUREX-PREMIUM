@@ -382,15 +382,15 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  'use strict';
  const $=id=>document.getElementById(id), all=s=>Array.from(document.querySelectorAll(s));
  const root=$('paper-trading'); if(!root)return;
- const state={kind:'crypto',side:'buy',assets:[],prices:{},selected:null,cash:10000,holdings:{},history:[],chart:null,line:null,points:[],socket:null,poll:null,window:60,aiBusy:false};
+ const state={kind:'crypto',side:'buy',mode:'spot',assets:[],prices:{},selected:null,cash:10000,holdings:{},history:[],fixedTrades:[],chart:null,line:null,points:[],socket:null,poll:null,window:60,aiBusy:false};
  const STORE='aurex-paper-account-v3';
  const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const quantity=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:8});
  const stocks=[['AAPL','Apple'],['MSFT','Microsoft'],['NVDA','NVIDIA'],['AMZN','Amazon'],['GOOGL','Alphabet'],['META','Meta'],['TSLA','Tesla'],['AVGO','Broadcom'],['BRK-B','Berkshire Hathaway'],['JPM','JPMorgan'],['LLY','Eli Lilly'],['V','Visa'],['WMT','Walmart'],['NFLX','Netflix'],['AMD','AMD'],['COST','Costco'],['ORCL','Oracle'],['CRM','Salesforce'],['PLTR','Palantir'],['COIN','Coinbase'],['DIS','Disney'],['UBER','Uber'],['INTC','Intel'],['QQQ','Nasdaq 100 ETF'],['SPY','S&P 500 ETF']];
  const crypto=['BTC','ETH','SOL','BNB','XRP','ADA','DOGE','TRX','AVAX','LINK','DOT','LTC','BCH','TON','SHIB','SUI','NEAR','APT','UNI','AAVE','ETC','XLM','ATOM','FIL','ICP','HBAR','PEPE','RENDER','INJ','OP','ARB'];
  const api=(mode,symbol)=>'/api/crypto-market?mode='+mode+(symbol?'&symbol='+encodeURIComponent(symbol):'');
- function loadAccount(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&Number.isFinite(x.cash)){state.cash=x.cash;state.holdings=x.holdings||{};state.history=Array.isArray(x.history)?x.history:[]}}catch(e){}}
- function saveAccount(){try{localStorage.setItem(STORE,JSON.stringify({cash:state.cash,holdings:state.holdings,history:state.history}))}catch(e){}renderPortfolio()}
+ function loadAccount(){try{const x=JSON.parse(localStorage.getItem(STORE));if(x&&Number.isFinite(x.cash)){state.cash=x.cash;state.holdings=x.holdings||{};state.history=Array.isArray(x.history)?x.history:[];state.fixedTrades=Array.isArray(x.fixedTrades)?x.fixedTrades:[]}}catch(e){}}
+ function saveAccount(){try{localStorage.setItem(STORE,JSON.stringify({cash:state.cash,holdings:state.holdings,history:state.history,fixedTrades:state.fixedTrades}))}catch(e){}renderPortfolio()}
  function price(a=state.selected){return a?(state.prices[a.id]||a.price||0):0}
  function status(s){$('paper-data-status').textContent=s}
  function chartStatus(s){$('paper-chart-feed').textContent=s}
@@ -501,7 +501,58 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   $('paper-hint').textContent=state.side==='sell'?'Simulated sale completed. Realised '+(realisedPnl>=0?'profit':'loss')+': '+sign+money(realisedPnl)+'. Cash available: '+money(state.cash)+'.':'Simulated purchase completed. Cash available: '+money(state.cash)+'. Open P/L will move with the market price.';
   askAI('I completed a simulated '+state.side+' of '+quantity(q)+' '+a.symbol+' at '+money(p)+'. Cash available is '+money(state.cash)+'. Realised P/L on this trade: '+money(realisedPnl)+'. Explain the balance and profit/loss changes.');
  }
- function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight}
+ 
+ /* AUREX FIXED-TIME DEMO v1 */
+ let fixedDirection='call';
+ const DEMO_PAYOUT=.80;
+ function setPaperMode(mode){
+  state.mode=mode;
+  const ticket=document.querySelector('.paper-ticket');
+  ticket.classList.toggle('fixed-mode',mode==='fixed');
+  all('[data-paper-mode]').forEach(b=>b.classList.toggle('active',b.dataset.paperMode===mode));
+  $('paper-fixed-box').hidden=mode!=='fixed';
+  updateFixedTicket();
+ }
+ function updateFixedTicket(){
+  const stake=Math.max(0,Number($('paper-stake').value)||0),entry=price();
+  $('paper-fixed-return').textContent='+'+money(stake*DEMO_PAYOUT);
+  $('paper-fixed-entry').textContent=entry?money(entry):'Waiting for quote';
+  const b=$('paper-fixed-submit');b.textContent='Open '+fixedDirection.toUpperCase()+' practice';b.className='paper-submit '+fixedDirection;
+  renderFixedTrades();
+ }
+ function openFixedTrade(){
+  const a=state.selected,p=price(),stake=Number($('paper-stake').value),duration=Number($('paper-expiry').value);
+  if(!a||p<=0||!Number.isFinite(stake)||stake<1){$('paper-fixed-hint').textContent='Select an asset with a live quote and enter an amount of at least $1.';return}
+  if(stake>state.cash){$('paper-fixed-hint').textContent='Not enough available demo cash for this position.';return}
+  state.cash-=stake;
+  const trade={id:'FX'+Date.now()+Math.random().toString(36).slice(2,7),assetId:a.id,symbol:a.symbol,direction:fixedDirection,stake,entry:p,openedAt:Date.now(),expiresAt:Date.now()+duration*1000,status:'open',payout:DEMO_PAYOUT};
+  state.fixedTrades.unshift(trade);saveAccount();$('paper-fixed-hint').textContent=fixedDirection.toUpperCase()+' opened at '+money(p)+'. Expires in '+duration+' seconds.';updateFixedTicket();
+  askAI('I opened a virtual '+fixedDirection.toUpperCase()+' fixed-time practice position on '+a.symbol+' at '+money(p)+' for '+duration+' seconds, stake '+money(stake)+'. Explain what happens until expiry.');
+ }
+ function renderFixedTrades(){
+  const open=state.fixedTrades.filter(t=>t.status==='open');$('paper-fixed-count').textContent=open.length+' open';
+  $('paper-fixed-list').innerHTML=state.fixedTrades.length?state.fixedTrades.slice(0,12).map(t=>{
+   const remaining=Math.max(0,Math.ceil((t.expiresAt-Date.now())/1000)),p=state.prices[t.assetId]||t.entry,move=(p-t.entry)/t.entry*100;
+   const result=t.status==='open'?'Expires in '+remaining+'s':t.status==='win'?'WON · +'+money(t.stake*t.payout):t.status==='loss'?'LOST · -'+money(t.stake):'TIE · REFUNDED';
+   return '<div class="paper-fixed-row"><div><b>'+t.direction.toUpperCase()+' · '+t.symbol+'</b><small>Stake '+money(t.stake)+' · Entry '+money(t.entry)+' · Now '+money(p)+' · '+(move>=0?'+':'')+move.toFixed(3)+'%</small></div><strong class="'+(t.status==='win'?'positive':t.status==='loss'?'negative':'')+'">'+result+'</strong></div>';
+  }).join(''):'<div class="paper-empty">No fixed-time positions yet.</div>';
+ }
+ function settleFixedTrades(){
+  let changed=false;const now=Date.now();
+  state.fixedTrades.forEach(t=>{
+   if(t.status!=='open'||now<t.expiresAt)return;
+   const exit=state.prices[t.assetId]||0;if(exit<=0)return;
+   t.exit=exit;t.closedAt=now;
+   if(Math.abs(exit-t.entry)<1e-10){t.status='tie';state.cash+=t.stake}
+   else if((t.direction==='call'&&exit>t.entry)||(t.direction==='put'&&exit<t.entry)){t.status='win';state.cash+=t.stake*(1+t.payout)}
+   else t.status='loss';
+   state.history.unshift({time:now,symbol:t.symbol,side:t.direction.toUpperCase(),qty:1,price:exit,value:t.stake,realizedPnl:t.status==='win'?t.stake*t.payout:t.status==='loss'?-t.stake:0});
+   changed=true;
+  });
+  if(changed){state.history=state.history.slice(0,100);saveAccount();const latest=state.fixedTrades.find(t=>t.closedAt===now);if(latest)$('paper-fixed-hint').textContent=latest.direction.toUpperCase()+' settled: '+latest.status.toUpperCase()+'. Exit '+money(latest.exit)+'.'}
+  renderFixedTrades();
+ }
+function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight}
  async function askAI(message){
   if(state.aiBusy)return;state.aiBusy=true;addAIMessage('user',message);const btn=$('paper-coach-form').querySelector('button');btn.disabled=true;
   const a=state.selected,qty=Number($('paper-quantity').value)||0;
@@ -511,12 +562,19 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  }
  all('[data-paper-type]').forEach(b=>b.addEventListener('click',async()=>{state.kind=b.dataset.paperType;all('[data-paper-type]').forEach(x=>x.classList.toggle('active',x===b));state.selected=null;stopUpdates();await loadMarkets()}));
  all('[data-order-side]').forEach(b=>b.addEventListener('click',()=>setSide(b.dataset.orderSide)));
+ all('[data-paper-mode]').forEach(b=>b.addEventListener('click',()=>setPaperMode(b.dataset.paperMode)));
+ all('[data-fixed-direction]').forEach(b=>b.addEventListener('click',()=>{fixedDirection=b.dataset.fixedDirection;all('[data-fixed-direction]').forEach(x=>x.classList.toggle('active',x===b));updateFixedTicket()}));
+ $('paper-stake').addEventListener('input',updateFixedTicket);
+ $('paper-expiry').addEventListener('change',updateFixedTicket);
+ $('paper-fixed-submit').addEventListener('click',openFixedTrade);
+ setInterval(settleFixedTrades,250);
+
  all('[data-paper-window]').forEach(b=>b.addEventListener('click',()=>{state.window=Number(b.dataset.paperWindow);all('[data-paper-window]').forEach(x=>x.classList.toggle('active',x===b));if(state.points.length){const end=state.points[state.points.length-1].time,vis=state.points.filter(x=>x.time>=end-state.window);if(vis.length>1)state.chart.timeScale().setVisibleRange({from:vis[0].time,to:Math.max(end,vis[0].time+1)})}}));
  $('paper-search').addEventListener('input',renderAssets);$('paper-quantity').addEventListener('input',updateTicket);$('paper-submit').addEventListener('click',placeOrder);
  $('paper-reset').addEventListener('click',()=>{if(confirm('Reset virtual account to $10,000 and erase history?')){state.cash=10000;state.holdings={};state.history=[];saveAccount();$('paper-hint').textContent='Virtual account reset to $10,000.'}});
  all('[data-coach-prompt]').forEach(b=>b.addEventListener('click',()=>askAI(b.dataset.coachPrompt)));
  $('paper-coach-form').addEventListener('submit',e=>{e.preventDefault();const input=$('paper-coach-input'),v=input.value.trim();if(v){input.value='';askAI(v)}});
- loadAccount();initChart();renderPortfolio();setSide('buy');loadMarkets();setInterval(()=>{if(state.kind==='crypto')getCryptoPrices().then(()=>{renderAssets();renderPortfolio();updateTicket()}).catch(()=>{})},5000);
+ loadAccount();initChart();renderPortfolio();setSide('buy');setPaperMode('spot');loadMarkets();setInterval(()=>{if(state.kind==='crypto')getCryptoPrices().then(()=>{renderAssets();renderPortfolio();updateTicket();updateFixedTicket()}).catch(()=>{})},5000);
 })();
 </script></body></html>+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const fmt=(n,d=6)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d});
