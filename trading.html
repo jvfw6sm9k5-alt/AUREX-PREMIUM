@@ -81,12 +81,74 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 @media(max-width:480px){.wrap{width:calc(100% - 30px)}.actions{display:grid;grid-template-columns:1fr}.actions .btn{width:100%}.side-actions{grid-template-columns:1fr}.side ul{columns:1}.module summary{padding:20px 2px}.module summary b{font-size:13px}.module summary small{max-width:260px}.lesson{align-items:flex-start;flex-direction:column;gap:5px}.quiz{padding:21px}.instructor{align-items:flex-start}.footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+.live-market{padding:100px 0 110px;background:linear-gradient(180deg,#0a0b10,#101019 48%,#0a0b10);border-block:1px solid #ffffff12;overflow:hidden}
+.live-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px}
+.live-heading h2{margin:14px 0 10px}.live-heading p{max-width:580px;color:#a4a6b1;font-size:12px;line-height:1.8}
+.live-status{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 15px;border:1px solid #343342;background:#12131b;color:#c8c4d2;font-size:9px;letter-spacing:.06em}
+.live-status i,.live-pill i{width:7px;height:7px;border-radius:50%;background:#d5a64d;box-shadow:0 0 12px currentColor}.live-status.connected i,.live-pill i{background:#69d5a2;color:#69d5a2}.live-status small{width:100%;padding-left:16px;color:#7f8390;font-size:8px}
+.market-tickers{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.ticker-card{padding:20px 21px;background:linear-gradient(145deg,#191925,#11121a);border:1px solid #30303e;cursor:pointer;transition:border-color .2s,transform .2s,background .2s;min-width:0}
+.ticker-card:hover,.ticker-card.active{border-color:#8f79c5;background:linear-gradient(145deg,#211c30,#12131b);transform:translateY(-2px)}
+.ticker-card span{display:block;color:#a4a2b0;font-size:9px;letter-spacing:.12em}
+.ticker-card b{display:block;margin:13px 0 6px;font:700 clamp(19px,2vw,25px) Manrope;letter-spacing:-.04em;white-space:nowrap}
+.ticker-card small{font-size:10px;color:#8d929e}.positive{color:#66d6a2!important}.negative{color:#ff7c8c!important}
+.market-terminal{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:13px}
+.chart-panel,.trades-panel,.market-table-panel,.market-note{background:#11121a;border:1px solid #30303d;min-width:0}
+.chart-panel{padding:22px 22px 14px}
+.chart-top,.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}
+.chart-top h3,.panel-heading h3{font:700 21px Manrope;letter-spacing:-.04em;margin:7px 0 0}
+.intervals{display:flex;gap:4px;flex-wrap:wrap}.intervals button{border:1px solid transparent;background:transparent;color:#999baa;padding:7px 9px;font-size:9px;cursor:pointer}.intervals button:hover,.intervals button.selected{background:#272238;border-color:#5e507e;color:#d8cbff}
+.chart-meta{display:flex;gap:22px;flex-wrap:wrap;margin:20px 0 8px;padding:12px 0;border-block:1px solid #ffffff10}
+.chart-meta span{color:#858997;font-size:7px;letter-spacing:.1em}.chart-meta b{display:block;margin-top:5px;color:#e8e5ef;font-size:10px;letter-spacing:0}
+#aurex-live-chart{height:360px;width:100%;position:relative}
+.chart-foot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff10;padding-top:12px;color:#858997;font-size:8px}
+.chart-foot span:first-child{color:#8ddbb4;letter-spacing:.1em}.chart-foot i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#69d5a2;margin-right:7px}
+.trades-panel{padding:21px 16px;display:flex;flex-direction:column;min-height:470px}
+.live-pill{display:flex;align-items:center;gap:7px;color:#8ddbb4;font-size:8px;letter-spacing:.1em}
+.trade-head,.trade-row{display:grid;grid-template-columns:1.2fr .9fr .65fr;gap:7px;align-items:center}
+.trade-head{margin-top:25px;padding:10px 3px;border-block:1px solid #ffffff12;color:#777d8b;font-size:7px;letter-spacing:.08em}
+.live-trades{overflow:hidden;display:flex;flex-direction:column}.trade-row{padding:11px 3px;border-bottom:1px solid #ffffff0b;font:500 9px "DM Sans",sans-serif;animation:tradeEnter .25s ease-out}.trade-row b{font-size:9px}.trade-row span:last-child{color:#8e93a0;text-align:right;font-size:8px}.trade-row .buy{color:#69d5a2}.trade-row .sell{color:#ff7c8c}.feed-empty{padding:28px 5px;color:#898d9a;font-size:10px;line-height:1.7}
+.market-bottom{display:grid;grid-template-columns:1.35fr .65fr;gap:13px;margin-top:13px}
+.market-table-panel{padding:22px}.market-table-panel .panel-heading small{color:#858997;font-size:8px}
+.market-table{width:100%;border-collapse:collapse;margin-top:20px;text-align:left}.market-table th{padding:11px 9px;color:#858997;font-size:7px;letter-spacing:.1em;font-weight:500;border-bottom:1px solid #ffffff16}.market-table td{padding:13px 9px;color:#d5d2dd;font-size:9px;border-bottom:1px solid #ffffff0b;white-space:nowrap}.market-table tbody tr{cursor:pointer;transition:background .2s}.market-table tbody tr:hover{background:#ffffff08}.market-table td:first-child{font-weight:700}.market-table td:last-child{color:#9da2ae}
+.market-note{padding:25px;background:radial-gradient(ellipse at 100% 0,#8c70c41c,transparent 60%),#11121a}
+.market-note h3{font:700 clamp(21px,2.3vw,29px)/1.15 Manrope;letter-spacing:-.045em;margin:18px 0}.market-note h3 em{font-style:normal;color:var(--purple)}.market-note p{font-size:10px;line-height:1.9;color:#9da1ad}.feed-source{display:flex;justify-content:space-between;gap:10px;margin-top:25px;padding-top:15px;border-top:1px solid #ffffff14;color:#818593;font-size:7px;letter-spacing:.1em}.feed-source b{color:#d5c6ff}
+@keyframes tradeEnter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:950px){.market-terminal{grid-template-columns:minmax(0,1fr) 285px}.market-bottom{grid-template-columns:1fr}.market-note{min-height:0}}
+@media(max-width:720px){.live-market{padding:75px 0}.live-heading{display:block}.live-status{margin-top:20px;width:max-content;max-width:100%}.market-tickers{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ticker-card{padding:16px}.market-terminal{grid-template-columns:1fr}.trades-panel{min-height:0}.live-trades{max-height:290px;overflow:auto}#aurex-live-chart{height:300px}.chart-panel{padding:16px 12px}.chart-meta{gap:12px}.market-table-panel{padding:16px 10px}.market-table th,.market-table td{padding:11px 5px;font-size:8px}.market-note{padding:22px}}
+@media(max-width:430px){.chart-top{align-items:flex-start;flex-direction:column}.intervals{width:100%;justify-content:space-between}.intervals button{padding:7px 8px}.market-table th{font-size:6px}.market-table td{font-size:7px}.chart-foot{font-size:7px}}
+
 </style></head><body>
 <header class="top wrap"><a class="brand" href="index.html"><b>A</b>AUREX.</a><nav><a href="#overview">Overview</a><a href="#curriculum">Curriculum</a><a href="#preview">Lesson preview</a><a href="#assessment">Assessment</a></nav><a class="back" href="index.html">← Back to AUREX</a></header>
 <main>
 <section class="hero" id="overview"><div class="wrap hero-grid"><div><div class="crumb">AUREX ACADEMY / 01 — MARKETS</div><h1>Trading &<br><em>Market Analysis.</em></h1><p class="lead">Build a structured understanding of financial markets, price behaviour, market structure and risk. Start with the foundations and develop your own analytical process — one lesson at a time.</p><div class="meta"><span>Beginner to intermediate</span><span>Self-paced learning</span><span>6 modules</span><span>English / Español</span></div><div class="actions"><a class="btn primary" href="#curriculum">Explore curriculum ↗</a><a class="btn" href="#preview">Preview a lesson</a></div></div><div class="hero-art"><div class="orb"><strong>A</strong></div><small>MARKETS / STRUCTURE / DISCIPLINE</small></div></div></section>
 <div class="wrap stats"><div class="stat"><b>06</b><span>Learning modules</span></div><div class="stat"><b>18</b><span>Planned lesson topics</span></div><div class="stat"><b>01</b><span>Knowledge check</span></div><div class="stat"><b>∞</b><span>Learn at your pace</span></div></div>
-<section class="content wrap" id="curriculum"><span class="eyebrow">01 / COURSE CURRICULUM</span><h2>A clear path from<br><em>concepts to context.</em></h2><p class="intro">Explore the topics included in the AUREX Trading & Market Analysis path. Open each module to see its lessons. Select a lesson to read its learning objective and study notes.</p><div class="layout"><div><div class="curriculum" id="modules">
+
+<section class="live-market" id="live-market">
+ <div class="wrap">
+  <div class="live-heading"><div><span class="eyebrow">AUREX / LIVE MARKET TERMINAL</span><h2>Markets in <em>motion.</em></h2><p>Live public market data streamed from Binance. Prices and trades update as the exchange publishes new events.</p></div><div class="live-status"><i id="market-dot"></i><span id="market-status">Connecting to live market…</span><small id="market-updated">Waiting for feed</small></div></div>
+  <div class="market-tickers" id="market-tickers">
+   <article class="ticker-card active" data-symbol="BTCUSDT"><span>BTC / USDT</span><b id="price-BTCUSDT">—</b><small id="change-BTCUSDT">Connecting…</small></article>
+   <article class="ticker-card" data-symbol="ETHUSDT"><span>ETH / USDT</span><b id="price-ETHUSDT">—</b><small id="change-ETHUSDT">Connecting…</small></article>
+   <article class="ticker-card" data-symbol="SOLUSDT"><span>SOL / USDT</span><b id="price-SOLUSDT">—</b><small id="change-SOLUSDT">Connecting…</small></article>
+   <article class="ticker-card" data-symbol="BNBUSDT"><span>BNB / USDT</span><b id="price-BNBUSDT">—</b><small id="change-BNBUSDT">Connecting…</small></article>
+  </div>
+  <div class="market-terminal">
+   <div class="chart-panel">
+    <div class="chart-top"><div><span class="eyebrow">LIVE PRICE CHART</span><h3 id="chart-symbol">BTC / USDT</h3></div><div class="intervals"><button class="selected" data-interval="1m">1m</button><button data-interval="5m">5m</button><button data-interval="15m">15m</button><button data-interval="1h">1H</button><button data-interval="4h">4H</button><button data-interval="1d">1D</button></div></div>
+    <div class="chart-meta"><span>LAST PRICE <b id="chart-price">—</b></span><span>24H CHANGE <b id="chart-change">—</b></span><span>24H HIGH <b id="chart-high">—</b></span><span>24H LOW <b id="chart-low">—</b></span></div>
+    <div id="aurex-live-chart" role="img" aria-label="Live candlestick price chart"></div>
+    <div class="chart-foot"><span><i></i> LIVE EXCHANGE DATA</span><span>Source: Binance Spot · USDT pairs</span></div>
+   </div>
+   <aside class="trades-panel"><div class="panel-heading"><div><span class="eyebrow">PUBLIC EXCHANGE FEED</span><h3>Live trades</h3></div><span class="live-pill"><i></i> LIVE</span></div><div class="trade-head"><span>PRICE (USDT)</span><span>AMOUNT</span><span>TIME</span></div><div id="live-trades" class="live-trades"><div class="feed-empty">Waiting for public trades…</div></div></aside>
+  </div>
+  <div class="market-bottom">
+   <div class="market-table-panel"><div class="panel-heading"><div><span class="eyebrow">MARKET SCANNER</span><h3>High-volume markets</h3></div><small>24H · USDT pairs</small></div><div class="market-table-wrap"><table class="market-table"><thead><tr><th>ASSET</th><th>LAST PRICE</th><th>24H CHANGE</th><th>QUOTE VOLUME</th></tr></thead><tbody id="market-ranking"><tr><td colspan="4">Loading market scanner…</td></tr></tbody></table></div></div>
+   <div class="market-note"><span class="eyebrow">MARKET CONTEXT</span><h3>Observe the market.<br><em>Build your process.</em></h3><p>Live prices and public exchange trades show market activity, not the identity, intentions or complete portfolios of individual traders. This feed is educational and does not provide trade signals.</p><div class="feed-source">DATA STREAM <b>BINANCE SPOT</b></div></div>
+  </div>
+ </div>
+</section>\n<section class="content wrap" id="curriculum"><span class="eyebrow">01 / COURSE CURRICULUM</span><h2>A clear path from<br><em>concepts to context.</em></h2><p class="intro">Explore the topics included in the AUREX Trading & Market Analysis path. Open each module to see its lessons. Select a lesson to read its learning objective and study notes.</p><div class="layout"><div><div class="curriculum" id="modules">
 <details class="module" open><summary><span><b>01 / Market foundations</b><small>Understand markets, participants and order types · 3 lessons</small></span><i>＋</i></summary><div class="lessons"><button class="lesson active" data-lesson="0">How financial markets work <small>06 min read</small></button><button class="lesson" data-lesson="1">Market participants and trading sessions <small>08 min read</small></button><button class="lesson" data-lesson="2">Asset classes and order types <small>07 min read</small></button></div></details>
 <details class="module"><summary><span><b>02 / Price reading</b><small>Candlesticks, timeframes and market phases · 3 lessons</small></span><i>＋</i></summary><div class="lessons"><button class="lesson" data-lesson="3">Candlestick anatomy and context</button><button class="lesson" data-lesson="4">Timeframes and market phases</button><button class="lesson" data-lesson="5">Support, resistance and trend</button></div></details>
 <details class="module"><summary><span><b>03 / Market structure</b><small>Structure, swings and liquidity concepts · 3 lessons</small></span><i>＋</i></summary><div class="lessons"><button class="lesson" data-lesson="6">Swing highs and swing lows</button><button class="lesson" data-lesson="7">Break of structure and change of character</button><button class="lesson" data-lesson="8">Liquidity concepts and common misconceptions</button></div></details>
@@ -100,6 +162,7 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 <section class="content wrap"><span class="eyebrow">04 / YOUR EDUCATOR</span><h2>Built around a <em>clear curriculum.</em></h2><div class="instructor"><div class="avatar">A</div><div><b>AUREX Education Team</b><p>Curriculum-led educational content. Instructor biographies and credentials will be published when confirmed.</p></div></div></section>
 <section class="content wrap"><div class="notice"><b>Important risk notice</b><br>Trading involves substantial risk and may not be suitable for everyone. You can lose some or all of the capital you commit. This course is educational only and does not provide personalised investment advice, trading signals or guarantees of results.</div></section>
 </main><footer class="footer wrap"><span>© <span id="year"></span> AUREX / THE DIGITAL LEARNING HOUSE</span><a href="index.html">Return to AUREX ↗</a></footer>
+<script src="https://unpkg.com/lightweight-charts@5.0.8/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const lessons=[
 ["How financial markets work","Financial markets connect participants who want to buy and sell assets. Prices change as orders interact and new information affects expectations. A chart records this activity, but it does not explain every reason behind a move.","Describe the role of buyers, sellers and liquidity."],
@@ -127,4 +190,67 @@ buttons.forEach(b=>b.addEventListener("click",()=>choose(Number(b.dataset.lesson
 document.getElementById("mark-complete").addEventListener("click",()=>{done.add(active);localStorage.setItem("aurex-trading-done",JSON.stringify([...done]));document.getElementById("mark-complete").textContent="Completed ✓"});
 document.getElementById("check-answer").addEventListener("click",()=>{const v=document.querySelector('input[name="q1"]:checked');document.getElementById("quiz-result").textContent=!v?"Choose an answer first.":v.value==="b"?"Correct. Markets enable participants to exchange financial assets.":"Not quite. Review the course overview and try again."});
 document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggle",()=>{const i=d.querySelector("summary i");if(i)i.textContent=d.open?"−":"＋"}));document.getElementById("year").textContent=new Date().getFullYear();choose(0);
+
+/* AUREX live market terminal — public Binance Spot market streams */
+(function(){
+ const $=s=>document.querySelector(s), $=s=>[...document.querySelectorAll(s)];
+ if(!$('#aurex-live-chart'))return;
+ const symbols=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT'];
+ let activeSymbol='BTCUSDT',interval='1m',socket=null,tradeSocket=null,reconnectTimer=null,chart=null,candleSeries=null,tradeRows=[];
+ const fmt=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+ const priceFmt=n=>Number(n)>=100?fmt(n,2):Number(n)>=1?fmt(n,3):fmt(n,5);
+ const status=(ok,msg)=>{const el=$('#market-status');el.textContent=msg;$('#market-dot').parentElement.classList.toggle('connected',ok);};
+ function initChart(){
+  if(!window.LightweightCharts){$('#aurex-live-chart').innerHTML='<div class="feed-empty">Chart library could not be loaded. Live prices and trades may still appear.</div>';return}
+  chart=LightweightCharts.createChart($('#aurex-live-chart'),{width:$('#aurex-live-chart').clientWidth,height:360,layout:{background:{color:'#11121a'},textColor:'#9da1ad'},grid:{vertLines:{color:'#ffffff08'},horzLines:{color:'#ffffff08'}},rightPriceScale:{borderColor:'#343441'},timeScale:{borderColor:'#343441',timeVisible:true,secondsVisible:false},crosshair:{mode:0},handleScroll:true,handleScale:true});
+  candleSeries=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#65d5a1',downColor:'#f07889',borderUpColor:'#65d5a1',borderDownColor:'#f07889',wickUpColor:'#65d5a1',wickDownColor:'#f07889'});
+  new ResizeObserver(()=>chart.applyOptions({width:$('#aurex-live-chart').clientWidth})).observe($('#aurex-live-chart'));
+  loadCandles();
+ }
+ async function loadCandles(){
+  if(!candleSeries)return;
+  try{const r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol='+activeSymbol+'&interval='+interval+'&limit=240');if(!r.ok)throw Error('HTTP '+r.status);const rows=await r.json();candleSeries.setData(rows.map(x=>({time:Math.floor(x[0]/1000),open:+x[1],high:+x[2],low:+x[3],close:+x[4]})));chart.timeScale().fitContent()}catch(e){console.warn('AUREX candle history:',e)}
+ }
+ function connectTicker(){
+  if(socket)socket.close();
+  socket=new WebSocket('wss://data-stream.binance.vision/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
+  socket.onopen=()=>status(true,'Connected · Binance Spot');
+  socket.onmessage=e=>{const pack=JSON.parse(e.data),d=pack.data;if(!d||!d.s)return;const sym=d.s,price=+d.c,change=+d.P;
+   const p=$('#price-'+sym),ch=$('#change-'+sym);if(p)p.textContent='+priceFmt(price);if(ch){ch.textContent=(change>=0?'+':'')+fmt(change,2)+'% · 24h';ch.className=change>=0?'positive':'negative'}
+   if(sym===activeSymbol){$('#chart-price').textContent='+priceFmt(price);$('#chart-change').textContent=(change>=0?'+':'')+fmt(change,2)+'%';$('#chart-change').className=change>=0?'positive':'negative';$('#chart-high').textContent='+priceFmt(d.h);$('#chart-low').textContent='+priceFmt(d.l)}
+   $('#market-updated').textContent='Last update '+new Date(d.E).toLocaleTimeString();
+  };
+  socket.onclose=()=>{status(false,'Reconnecting to market…');clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectTicker,2500)};
+  socket.onerror=()=>status(false,'Market connection interrupted');
+ }
+ function connectChartStream(){
+  if(tradeSocket)tradeSocket.close();
+  const streams=activeSymbol.toLowerCase()+'@kline_'+interval+'/'+activeSymbol.toLowerCase()+'@aggTrade';
+  tradeSocket=new WebSocket('wss://data-stream.binance.vision/stream?streams='+streams);
+  tradeSocket.onmessage=e=>{const d=JSON.parse(e.data),v=d.data;if(!v)return;
+   if(v.e==='kline'&&candleSeries){const k=v.k;candleSeries.update({time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c})}
+   if(v.e==='aggTrade'&&v.s===activeSymbol){const buy=!v.m,qty=+v.q,px=+v.p;tradeRows.unshift({buy,qty,px,time:v.T});tradeRows=tradeRows.slice(0,30);renderTrades()}
+  };
+  tradeSocket.onclose=()=>{};
+ }
+ function renderTrades(){
+  $('#live-trades').innerHTML=tradeRows.map(t=>'<div class="trade-row"><b class="'+(t.buy?'buy':'sell')+'">+priceFmt(t.px)+'</b><span>'+fmt(t.qty,4)+'</span><span>'+new Date(t.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</span></div>').join('');
+ }
+ async function loadScanner(){
+  try{const r=await fetch('https://data-api.binance.vision/api/v3/ticker/24hr');if(!r.ok)throw Error('scanner unavailable');const rows=await r.json();const top=rows.filter(x=>x.symbol.endsWith('USDT')&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(x.symbol)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,8);
+   $('#market-ranking').innerHTML=top.map(x=>'<tr data-symbol="'+x.symbol+'"><td>'+x.symbol.replace('USDT','')+' / USDT</td><td>+priceFmt(x.lastPrice)+'</td><td class="'+(+x.priceChangePercent>=0?'positive':'negative')+'">'+(+x.priceChangePercent>=0?'+':'')+fmt(x.priceChangePercent,2)+'%</td><td>+fmt(+x.quoteVolume/1e6,2)+'M</td></tr>').join('');
+   $('#market-ranking tr[data-symbol]').forEach(tr=>tr.addEventListener('click',()=>selectSymbol(tr.dataset.symbol)));
+  }catch(e){$('#market-ranking').innerHTML='<tr><td colspan="4">Market scanner temporarily unavailable. Live chart and tickers are separate feeds.</td></tr>'}
+ }
+ function selectSymbol(sym){
+  activeSymbol=sym;$('.ticker-card').forEach(x=>x.classList.toggle('active',x.dataset.symbol===sym));$('#chart-symbol').textContent=sym.replace('USDT',' / USDT');tradeRows=[];renderTrades();loadCandles();connectChartStream();
+  $('.ticker-card').forEach(x=>{if(x.dataset.symbol===sym)x.classList.add('active')});
+ }
+ $('.ticker-card').forEach(x=>x.addEventListener('click',()=>selectSymbol(x.dataset.symbol)));
+ $('.intervals button').forEach(b=>b.addEventListener('click',()=>{interval=b.dataset.interval;$('.intervals button').forEach(x=>x.classList.toggle('selected',x===b));loadCandles();connectChartStream()}));
+ if(window.LightweightCharts)initChart();else window.addEventListener('load',initChart,{once:true});
+ connectTicker();connectChartStream();loadScanner();setInterval(loadScanner,60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadCandles();loadScanner()}});
+})();
+
 </script></body></html>
