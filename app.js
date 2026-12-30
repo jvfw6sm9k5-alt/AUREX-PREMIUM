@@ -117,68 +117,41 @@ document.getElementById("auth-signout").addEventListener("click",async()=>{if(!a
 const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")window.setLanguage=function(lang){oldSetLanguage(lang);authRender()};authInit();
 
 
-/* AUREX motion system v2 — inertia + scroll choreography */
+
+/* AUREX motion system — reference-led scroll choreography */
 (function(){
  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- if(reduce)return;
  let lenis=null;
- if(window.Lenis){
-  lenis=new Lenis({duration:1.25,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true,wheelMultiplier:.9,touchMultiplier:1.15,orientation:"vertical",gestureOrientation:"vertical"});
-  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}else{function raf(time){lenis.raf(time);requestAnimationFrame(raf)}requestAnimationFrame(raf)}
+ if(!reduce&&window.Lenis){
+  lenis=new Lenis({duration:1.12,easing:t=>1-Math.pow(1-t,4),smoothWheel:true,wheelMultiplier:.86,touchMultiplier:1.1});
+  if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);lenis.on("scroll",ScrollTrigger.update);gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0)}
+  else{const raf=t=>{lenis.raf(t);requestAnimationFrame(raf)};requestAnimationFrame(raf)}
  }
- if(!window.gsap||!window.ScrollTrigger)return;
- gsap.registerPlugin(ScrollTrigger);
- const q=s=>gsap.utils.toArray(s);
- // Word-by-word reveal: editorial kinetic typography rather than simple fade-ins.
- q(".hero h1,.manifesto h2,.section-head h2,.experience-head h2,.feature-copy h2,.results-head h2,.faq-intro h2,.closing-cta h2").forEach(el=>{
-  const raw=el.innerHTML;
-  const wrap=document.createElement("div");wrap.innerHTML=raw;
-  const walker=document.createTreeWalker(wrap,NodeFilter.SHOW_TEXT);let node,parts=[];
-  while(node=walker.nextNode()){const words=node.textContent.split(/(\s+)/);const frag=document.createDocumentFragment();words.forEach(w=>{if(!w.trim()){frag.append(document.createTextNode(w));return}const s=document.createElement("span");s.className="kinetic-word";s.textContent=w;frag.append(s);parts.push(s)});node.parentNode.replaceChild(frag,node)}
-  el.innerHTML=wrap.innerHTML;
-  gsap.fromTo(el.querySelectorAll(".kinetic-word"),{yPercent:115,opacity:0,rotate:2},{yPercent:0,opacity:1,rotate:0,duration:1.05,ease:"power4.out",stagger:.055,scrollTrigger:{trigger:el,start:"top 88%",once:true}});
- });
- // Scroll-linked image and visual depth.
- q(".academy-art,.feature-visual,.results-quote,.portal-inner").forEach(el=>{
-  gsap.fromTo(el,{y:55,scale:.94},{y:0,scale:1,ease:"none",scrollTrigger:{trigger:el,start:"top 95%",end:"top 35%",scrub:1.1}});
- });
- // Sections move at different rates for layered depth.
- q(".hero-emblem,.hero-orbit").forEach((el,i)=>gsap.to(el,{y:i%2?150:-95,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:1.4}}));
- // Cards lift in sequence with a restrained overshoot.
- [".academy-card",".experience-tile",".price-card",".faq-list details"].forEach(sel=>{
-  q(sel).forEach((el,i)=>gsap.fromTo(el,{y:65,opacity:0},{y:0,opacity:1,duration:.9,ease:"power3.out",delay:(i%3)*.08,scrollTrigger:{trigger:el,start:"top 92%",once:true}}));
- });
- // Headline phrase changes character-by-character, inspired by the reference hero.
- const heroAccent=document.querySelector(".hero h1 em");
- if(heroAccent){
-  const phrases=["your next asset.","your next advantage.","your next opportunity."];
-  let idx=0;
-  const change=()=>{const next=phrases[(idx+1)%phrases.length];idx++;let n=0;const old=heroAccent.textContent;const timer=setInterval(()=>{n++;heroAccent.textContent=old.slice(0,Math.max(0,old.length-n))+(next.slice(0,n));if(n>=Math.max(old.length,next.length)){clearInterval(timer);heroAccent.textContent=next}},34)};
-  setInterval(change,4200);
+ if(!window.gsap||!window.ScrollTrigger||reduce)return;
+ const g=window.gsap;g.registerPlugin(ScrollTrigger);
+ const q=s=>g.utils.toArray(s);
+ // Editorial entrance: stagger each visual group, not every element indiscriminately.
+ q(".hero .eyebrow,.hero h1,.hero-content>p,.hero-buttons,.hero-foot").forEach((el,i)=>g.fromTo(el,{y:38,opacity:0},{y:0,opacity:1,duration:1.05,delay:i*.11,ease:"power4.out"}));
+ q(".hero-emblem").forEach(el=>g.fromTo(el,{scale:.78,opacity:0,rotate:-18},{scale:1,opacity:1,rotate:0,duration:1.6,delay:.25,ease:"expo.out"}));
+ q(".hero-orbit").forEach((el,i)=>g.to(el,{y:i%2?135:-90,rotate:i%2?20:-14,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:1.2}}));
+ // Academy rail becomes a pinned horizontal product showcase on desktop.
+ const academy=document.querySelector(".academies"),rail=document.querySelector(".academy-grid");
+ if(academy&&rail&&window.innerWidth>900){
+  const distance=()=>Math.max(0,rail.scrollWidth-academy.clientWidth+academy.clientWidth*.08);
+  g.to(rail,{x:()=>-distance(),ease:"none",scrollTrigger:{trigger:academy,start:"top top+=82",end:()=>"+="+distance(),pin:true,scrub:1.05,anticipatePin:1,invalidateOnRefresh:true}});
+  q(".academy-card").forEach((el,i)=>g.fromTo(el,{y:50,opacity:.55,scale:.96},{y:0,opacity:1,scale:1,ease:"none",scrollTrigger:{trigger:academy,start:"top 70%",end:"bottom 35%",scrub:1}}));
+ }else{
+  q(".academy-card").forEach((el,i)=>g.fromTo(el,{y:55,opacity:0},{y:0,opacity:1,duration:.9,delay:i*.12,ease:"power3.out",scrollTrigger:{trigger:el,start:"top 88%",once:true}}));
  }
+ // Alternating section reveals and parallax scenes.
+ const reveal=(sel,from,to)=>q(sel).forEach((el,i)=>g.fromTo(el,from,{...to,scrollTrigger:{trigger:el,start:"top 86%",toggleActions:"play none none reverse"}}));
+ reveal(".manifesto-grid h2,.manifesto-grid>div",{x:-45,opacity:0},{x:0,opacity:1,duration:1,ease:"power3.out"});
+ reveal(".feature-visual,.demo-window,.results-quote,.voice-note",{y:75,scale:.94,opacity:0},{y:0,scale:1,opacity:1,duration:1.1,ease:"power3.out"});
+ reveal(".experience-tile,.principle-grid article,.price-card",{y:55,opacity:0},{y:0,opacity:1,duration:.85,stagger:.13,ease:"power3.out"});
+ reveal(".field-rail a,.compare-row,.pick-cards button",{x:45,opacity:0},{x:0,opacity:1,duration:.7,stagger:.1,ease:"power3.out"});
+ q(".feature-visual,.demo-window,.results-quote").forEach(el=>g.to(el,{y:-38,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"bottom top",scrub:1.2}}));
+ // Remove the former rotating hero slogan; the reference uses a stable, confident headline.
+ const accent=document.querySelector(".hero h1 em");
+ if(accent)accent.textContent=accent.textContent;
  window.addEventListener("beforeunload",()=>lenis?.destroy(),{once:true});
-})();
-
-/* Reference-structured interactions and scroll scenes */
-(function(){
- const picks=document.querySelectorAll("[data-pick]");
- picks.forEach(btn=>btn.addEventListener("click",()=>{
-  picks.forEach(x=>x.classList.remove("active"));btn.classList.add("active");
-  const key=btn.dataset.pick;const names={trading:"Trading & market analysis",crypto:"Cryptocurrency foundations",commerce:"E-commerce & dropshipping"};
-  const out=document.getElementById("pick-result");if(out)out.textContent=names[key]+" — explore the academy and open its learning path.";
-  const course=document.querySelector('[data-course="'+key+'"]');if(course)course.click();
- }));
- if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- if(!window.gsap||!window.ScrollTrigger)return;
- const gs=window.gsap;gs.registerPlugin(ScrollTrigger);
- const scene=(selector,vars)=>gs.utils.toArray(selector).forEach((el,i)=>gs.fromTo(el,vars.from,{...vars.to,scrollTrigger:{trigger:el,start:vars.start||"top 84%",end:vars.end||"bottom 30%",toggleActions:"play none none reverse"}}));
- scene(".field-rail a",{from:{x:-70,opacity:0},to:{x:0,opacity:1,duration:.85,ease:"power3.out",stagger:.12}});
- scene(".demo-copy",{from:{x:-55,opacity:0},to:{x:0,opacity:1,duration:1,ease:"power3.out"}});
- scene(".demo-window",{from:{y:90,rotateY:-12,opacity:0},to:{y:0,rotateY:-5,opacity:1,duration:1.1,ease:"power3.out"}});
- scene(".number-grid>div",{from:{y:45,opacity:0},to:{y:0,opacity:1,duration:.7,stagger:.12,ease:"power2.out"}});
- scene(".principle-grid article",{from:{y:65,opacity:0},to:{y:0,opacity:1,duration:.8,stagger:.16,ease:"power3.out"}});
- scene(".compare-row",{from:{x:35,opacity:0},to:{x:0,opacity:1,duration:.65,stagger:.08,ease:"power2.out"}});
- scene(".voice-note",{from:{scale:.94,opacity:0},to:{scale:1,opacity:1,duration:1,ease:"power3.out"}});
- scene(".pick-cards button",{from:{x:45,opacity:0},to:{x:0,opacity:1,duration:.65,stagger:.12,ease:"power2.out"}});
- gs.utils.toArray(".demo-window,.voice-note").forEach(el=>gs.to(el,{y:-35,ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"bottom top",scrub:1}}));
 })();
