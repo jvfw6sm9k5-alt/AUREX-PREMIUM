@@ -176,27 +176,33 @@ const oldSetLanguage=window.setLanguage;if(typeof oldSetLanguage==="function")wi
  q(".lu-cards button").forEach((el,i)=>g.fromTo(el,{y:65,rotate:(i-1)*5,opacity:0},{y:0,rotate:0,opacity:1,duration:.85,delay:i*.1,ease:"back.out(1.4)",scrollTrigger:{trigger:".lu-cards",start:"top 82%",once:true}}));
 })();
 
-/* AUREX AI concierge. Requires /api/assistant server endpoint; no secret keys in browser. */
+/* AUREX AI concierge — homepage chat uses the secure Gemini-backed /api/assistant endpoint. */
 (function(){
  const panel=document.getElementById("ax-chat-panel"),toggle=document.getElementById("ax-chat-toggle"),close=document.getElementById("ax-chat-close"),form=document.getElementById("ax-chat-form"),input=document.getElementById("ax-chat-input"),messages=document.getElementById("ax-chat-messages");
- if(!panel||!toggle||!form)return;
+ if(!panel||!toggle||!close||!form||!input||!messages)return;
+ const sendButton=form.querySelector('button[type="submit"]');
+ const history=[];
  const append=(text,who)=>{const el=document.createElement("div");el.className="ax-chat-message "+(who==="user"?"ax-user":"ax-bot");el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;return el};
  const open=()=>{panel.hidden=false;toggle.setAttribute("aria-expanded","true");input.focus()};
  const shut=()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false")};
  toggle.addEventListener("click",()=>panel.hidden?open():shut());close.addEventListener("click",shut);
- document.querySelectorAll("[data-ask]").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.ask;form.requestSubmit()}));
- const history=[];
+ document.querySelectorAll("#ax-chat-panel [data-ask]").forEach(b=>b.addEventListener("click",()=>{open();input.value=b.dataset.ask;form.requestSubmit()}));
  form.addEventListener("submit",async e=>{
-  e.preventDefault();const question=input.value.trim();if(!question)return;
-  append(question,"user");history.push({role:"user",content:question});input.value="";input.disabled=true;form.querySelector("button").disabled=true;
-  const typing=document.createElement("div");typing.className="ax-chat-typing";typing.textContent="AUREX Assistant is thinking…";messages.appendChild(typing);messages.scrollTop=messages.scrollHeight;
+  e.preventDefault();const question=input.value.trim();if(!question||input.disabled)return;
+  append(question,"user");history.push({role:"user",content:question});input.value="";input.disabled=true;if(sendButton)sendButton.disabled=true;
+  const typing=append("AUREX is preparing a short answer…","typing");typing.classList.add("ax-chat-typing");
   try{
-   const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
-   if(!response.ok)throw new Error("Assistant service unavailable");
-   const data=await response.json();const answer=String(data.reply||"I couldn't prepare an answer just now. Please try again or contact support.");
+   const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
+   let data={};try{data=await response.json()}catch(_){}
+   if(!response.ok)throw new Error(data.error||("Assistant request failed ("+response.status+")."));
+   const answer=typeof data.reply==="string"&&data.reply.trim()?data.reply.trim():"I couldn't prepare an answer just now. Please try again.";
    typing.remove();append(answer,"bot");history.push({role:"assistant",content:answer});
-  }catch(err){typing.remove();append("The AI assistant isn't connected yet. Please use Contact Support for help, or try again later.","bot")}
-  finally{input.disabled=false;form.querySelector("button").disabled=false;input.focus()}
+  }catch(err){
+   typing.remove();
+   append(err.message||"I couldn't connect right now. Please try again in a moment.","bot");
+  }finally{
+   input.disabled=false;if(sendButton)sendButton.disabled=false;input.focus();
+  }
  });
 
  const reviewModal=document.getElementById("ax-review-modal"),reviewOpen=document.getElementById("ax-review-open"),reviewForm=document.getElementById("ax-review-form"),reviewStatus=document.getElementById("ax-review-status");
