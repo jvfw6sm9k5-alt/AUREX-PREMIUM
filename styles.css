@@ -613,3 +613,56 @@ body{background:var(--ax-ink);color:#f5f6f8}
     height:min(570px,calc(100vh - 90px))!important;
   }
 }
+
+/* AUREX ambient motion system: subtle animated light across the full homepage. */
+@keyframes aurexAmbientDrift{
+  0%{background-position:0% 0%,100% 100%,50% 50%}
+  50%{background-position:100% 55%,0% 35%,70% 10%}
+  100%{background-position:0% 0%,100% 100%,50% 50%}
+}
+@keyframes aurexGlowBreathe{
+  0%,100%{opacity:.34;transform:translate3d(-1.5%,0,0) scale(1)}
+  50%{opacity:.7;transform:translate3d(1.5%,-1%,0) scale(1.035)}
+}
+html{background:#090a0f}
+body{
+  background-color:#090a0f!important;
+  background-image:
+    radial-gradient(ellipse at 12% 18%,rgba(137,104,220,.13),transparent 34%),
+    radial-gradient(ellipse at 88% 72%,rgba(69,91,160,.10),transparent 32%),
+    radial-gradient(ellipse at 52% 48%,rgba(190,160,255,.045),transparent 48%)!important;
+  background-size:180% 180%,190% 190%,160% 160%!important;
+  background-attachment:fixed!important;
+  animation:aurexAmbientDrift 34s ease-in-out infinite!important;
+}
+/* Large page sections get their own slow-moving ambient light, never a flat black slab. */
+.hero,.lu-products,.lu-supported,.lu-watch,.lu-numbers,.lu-features,
+.lu-transparent,.lu-input,.lu-compare,.lu-community,.lu-draw,
+.membership,.closing-cta,.faq-section,.portal,.ax-reviews,.ax-help{
+  background-image:
+    radial-gradient(ellipse at 8% 12%,rgba(154,121,239,.105),transparent 38%),
+    radial-gradient(ellipse at 92% 84%,rgba(74,91,157,.085),transparent 40%),
+    linear-gradient(120deg,rgba(255,255,255,.012),transparent 45%,rgba(184,160,255,.025))!important;
+  background-size:170% 170%,180% 180%,220% 220%!important;
+  animation:aurexAmbientDrift 42s ease-in-out infinite!important;
+}
+/* Panels and cards receive a restrained moving sheen while retaining their AUREX palette. */
+.lu-products .product-card,.lu-products article,.lu-supported article,
+.lu-features article,.lu-community article,.membership-card,
+.portal-card,.ax-reviews-empty,.ax-help-card,.closing-cta>div{
+  background-image:
+    radial-gradient(ellipse at 5% 0%,rgba(184,160,255,.09),transparent 55%),
+    linear-gradient(125deg,rgba(255,255,255,.018),transparent 55%,rgba(184,160,255,.035))!important;
+  background-size:180% 180%,220% 220%!important;
+  animation:aurexAmbientDrift 48s ease-in-out infinite!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body,.hero,.lu-products,.lu-supported,.lu-watch,.lu-numbers,.lu-features,
+  .lu-transparent,.lu-input,.lu-compare,.lu-community,.lu-draw,
+  .membership,.closing-cta,.faq-section,.portal,.ax-reviews,.ax-help,
+  .lu-products .product-card,.lu-products article,.lu-supported article,
+  .lu-features article,.lu-community article,.membership-card,
+  .portal-card,.ax-reviews-empty,.ax-help-card,.closing-cta>div{
+    animation:none!important;
+  }
+}
