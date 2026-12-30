@@ -187,7 +187,7 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 </section>\n
 <section class="paper-lab" id="paper-trading">
  <div class="wrap">
-  <div class="paper-head"><div><span class="eyebrow">AUREX / PAPER TRADING LAB</span><h2>Practice with <em>$10,000.</em></h2><p>Train with a virtual portfolio using live market prices. No deposits, no real orders and no real money at risk.</p></div><div class="paper-balance"><small>VIRTUAL ACCOUNT BALANCE</small><strong id="paper-equity">$10,000.00</strong><span id="paper-pnl">+$0.00 · 0.00%</span></div></div>
+  <div class="paper-head"><div><span class="eyebrow">AUREX / PAPER TRADING LAB</span><h2>Practice with <em>$10,000.</em></h2><p>Train with a virtual portfolio using live market prices. No deposits, no real orders and no real money at risk.</p></div><div class="paper-balance"><small>AVAILABLE CASH</small><strong id="paper-equity">$10,000.00</strong><span id="paper-pnl">Total portfolio: $10,000.00 · P/L: $0.00</span><small class="paper-total-caption">Total equity <b id="paper-total-equity">$10,000.00</b></small></div></div>
   <div class="paper-grid">
    <div class="paper-main">
     <div class="paper-toolbar"><div class="paper-tabs"><button class="active" data-paper-type="crypto">Crypto</button><button data-paper-type="stock">Stocks</button></div><input id="paper-search" placeholder="Search asset or ticker…" autocomplete="off"><span class="paper-data-status" id="paper-data-status">Loading market prices…</span></div>
@@ -227,7 +227,7 @@ h2{font-size:clamp(34px,4vw,52px);line-height:1.04;letter-spacing:-.055em;margin
 </div>
    </aside>
   </div>
-  <div class="paper-history"><div class="paper-subhead"><b>ORDER HISTORY</b><small>RECENT SIMULATED ACTIVITY</small></div><div class="paper-history-scroll"><table><thead><tr><th>TIME</th><th>ASSET</th><th>SIDE</th><th>QUANTITY</th><th>PRICE</th><th>VALUE</th></tr></thead><tbody id="paper-history"><tr><td colspan="6">No simulated orders yet.</td></tr></tbody></table></div></div>
+  <div class="paper-history"><div class="paper-subhead"><b>ORDER HISTORY</b><small>RECENT SIMULATED ACTIVITY</small></div><div class="paper-history-scroll"><table><thead><tr><th>TIME</th><th>ASSET</th><th>SIDE</th><th>QUANTITY</th><th>PRICE</th><th>VALUE</th><th>TRADE P/L</th></tr></thead><tbody id="paper-history"><tr><td colspan="6">No simulated orders yet.</td></tr></tbody></table></div></div>
   <p class="paper-disclaimer">Simulation only. The $10,000 balance and all holdings are virtual and stored in this browser. Quotes may be delayed or unavailable. Simulated execution does not include full exchange fees, slippage, taxes, market impact or order-book depth. This is not a brokerage account and no real trades are placed.</p>
  </div>
 </section>\n<section class="content wrap" id="curriculum"><span class="eyebrow">01 / COURSE CURRICULUM</span><h2>A clear path from<br><em>concepts to context.</em></h2><p class="intro">Explore the topics included in the AUREX Trading & Market Analysis path. Open each module to see its lessons. Select a lesson to read its learning objective and study notes.</p><div class="layout"><div><div class="curriculum" id="modules">
@@ -409,11 +409,21 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   all('#paper-asset-list [data-asset-id]').forEach(b=>b.addEventListener('click',()=>selectAsset(b.dataset.assetId)));
  }
  function renderPortfolio(){
-  const entries=Object.entries(state.holdings),invested=entries.reduce((s,[id,h])=>s+h.qty*(state.prices[id]||h.lastPrice||h.avg),0),open=entries.reduce((s,[id,h])=>s+h.qty*((state.prices[id]||h.lastPrice||h.avg)-h.avg),0),equity=state.cash+invested,pnl=equity-10000;
-  $('paper-equity').textContent=money(equity);$('paper-pnl').textContent=(pnl>=0?'+':'')+money(pnl)+' · '+(pnl/10000*100).toFixed(2)+'%';$('paper-pnl').style.color=pnl>=0?'#83dfad':'#ff91a1';
-  $('paper-cash').textContent=money(state.cash);$('paper-cash-side').textContent=money(state.cash);$('paper-invested').textContent=money(invested);$('paper-open-pnl').textContent=(open>=0?'+':'')+money(open);$('paper-holding-count').textContent=entries.length+' assets';
+  const entries=Object.entries(state.holdings);
+  const invested=entries.reduce((s,[id,h])=>s+h.qty*(state.prices[id]||h.lastPrice||h.avg),0);
+  const open=entries.reduce((s,[id,h])=>s+h.qty*((state.prices[id]||h.lastPrice||h.avg)-h.avg),0);
+  const realised=state.history.reduce((s,t)=>s+(Number(t.realizedPnl)||0),0);
+  const equity=state.cash+invested,totalPnl=equity-10000;
+  $('paper-equity').textContent=money(state.cash);
+  $('paper-pnl').textContent='Total portfolio: '+money(equity)+' · P/L: '+(totalPnl>=0?'+':'')+money(totalPnl);
+  $('paper-pnl').style.color=totalPnl>=0?'#83dfad':'#ff91a1';
+  const totalEl=$('paper-total-equity');if(totalEl)totalEl.textContent=money(equity);
+  $('paper-cash').textContent=money(state.cash);$('paper-cash-side').textContent=money(state.cash);
+  $('paper-invested').textContent=money(invested);
+  $('paper-open-pnl').textContent=(open>=0?'+':'')+money(open)+' · Realised '+(realised>=0?'+':'')+money(realised);
+  $('paper-holding-count').textContent=entries.length+' assets';
   $('paper-holdings').innerHTML=entries.length?entries.map(([id,h])=>{const p=state.prices[id]||h.lastPrice||h.avg,pl=(p-h.avg)*h.qty;return '<div class="paper-holding"><div><b>'+h.name+'</b><small>'+quantity(h.qty)+' units · Avg '+money(h.avg)+'</small></div><div><strong>'+money(p*h.qty)+'</strong><small class="'+(pl>=0?'positive':'negative')+'">'+(pl>=0?'+':'')+money(pl)+'</small></div></div>'}).join(''):'<div class="paper-empty">Your holdings will appear here after your first simulated purchase.</div>';
-  $('paper-history').innerHTML=state.history.length?state.history.slice(0,30).map(t=>'<tr><td>'+new Date(t.time).toLocaleString()+'</td><td>'+t.symbol+'</td><td class="'+t.side+'">'+t.side.toUpperCase()+'</td><td>'+quantity(t.qty)+'</td><td>'+money(t.price)+'</td><td>'+money(t.value)+'</td></tr>').join(''):'<tr><td colspan="6">No simulated orders yet.</td></tr>';
+  $('paper-history').innerHTML=state.history.length?state.history.slice(0,30).map(t=>{const rp=Number(t.realizedPnl)||0;return '<tr><td>'+new Date(t.time).toLocaleString()+'</td><td>'+t.symbol+'</td><td class="'+t.side+'">'+t.side.toUpperCase()+'</td><td>'+quantity(t.qty)+'</td><td>'+money(t.price)+'</td><td>'+money(t.value)+'</td><td class="'+(rp>=0?'positive':'negative')+'">'+(t.side==='sell'?(rp>=0?'+':'')+money(rp):'—')+'</td></tr>'}).join(''):'<tr><td colspan="7">No simulated orders yet.</td></tr>';
  }
  function updateTicket(){
   const p=price(),q=Number($('paper-quantity').value)||0;$('paper-price').textContent=money(p);$('paper-estimate').textContent=money(q*p);$('paper-cash').textContent=money(state.cash);
@@ -452,9 +462,19 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
  function placeOrder(){
   const a=state.selected,p=price(),q=Number($('paper-quantity').value),v=p*q,h=a&&state.holdings[a.id];
   if(!a||!Number.isFinite(q)||q<=0||p<=0){$('paper-hint').textContent='Choose an asset with a valid market price and enter a quantity.';return}
-  if(state.side==='buy'){if(v>state.cash+1e-8){$('paper-hint').textContent='Insufficient virtual cash. Reduce quantity or sell a holding.';return}const old=h?h.qty:0,avg=h?h.avg:0;state.cash-=v;state.holdings[a.id]={name:a.name,symbol:a.symbol,qty:old+q,avg:(old*avg+v)/(old+q),lastPrice:p}}
-  else{if(!h||q>h.qty+1e-8){$('paper-hint').textContent='You do not hold enough units to sell.';return}state.cash+=v;h.qty-=q;if(h.qty<=1e-8)delete state.holdings[a.id];else h.lastPrice=p}
-  state.history.unshift({time:Date.now(),symbol:a.symbol,side:state.side,qty:q,price:p,value:v});state.history=state.history.slice(0,100);saveAccount();$('paper-quantity').value='';updateTicket();$('paper-hint').textContent='Simulated '+state.side+' completed at '+money(p)+'. No real order was sent.';askAI('I completed a simulated '+state.side+' of '+quantity(q)+' '+a.symbol+'. Explain how this affects my virtual cash and holdings.')
+  let realisedPnl=0,avgCost=h?h.avg:p;
+  if(state.side==='buy'){
+   if(v>state.cash+1e-8){$('paper-hint').textContent='Insufficient virtual cash. Reduce quantity or sell a holding.';return}
+   const old=h?h.qty:0,avg=h?h.avg:0;state.cash-=v;state.holdings[a.id]={name:a.name,symbol:a.symbol,qty:old+q,avg:(old*avg+v)/(old+q),lastPrice:p};
+  }else{
+   if(!h||q>h.qty+1e-8){$('paper-hint').textContent='You do not hold enough units to sell.';return}
+   avgCost=h.avg;realisedPnl=(p-avgCost)*q;state.cash+=v;h.qty-=q;if(h.qty<=1e-8)delete state.holdings[a.id];else h.lastPrice=p;
+  }
+  state.history.unshift({time:Date.now(),symbol:a.symbol,side:state.side,qty:q,price:p,value:v,realizedPnl});
+  state.history=state.history.slice(0,100);saveAccount();$('paper-quantity').value='';updateTicket();
+  const sign=realisedPnl>=0?'+':'';
+  $('paper-hint').textContent=state.side==='sell'?'Simulated sale completed. Realised '+(realisedPnl>=0?'profit':'loss')+': '+sign+money(realisedPnl)+'. Cash available: '+money(state.cash)+'.':'Simulated purchase completed. Cash available: '+money(state.cash)+'. Open P/L will move with the market price.';
+  askAI('I completed a simulated '+state.side+' of '+quantity(q)+' '+a.symbol+' at '+money(p)+'. Cash available is '+money(state.cash)+'. Realised P/L on this trade: '+money(realisedPnl)+'. Explain the balance and profit/loss changes.');
  }
  function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.createElement('div');el.className='coach-bubble '+role;el.textContent=msg;box.appendChild(el);box.scrollTop=box.scrollHeight}
  async function askAI(message){
