@@ -466,8 +466,9 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
   const entries=Object.entries(state.holdings);
   const invested=entries.reduce((s,[id,h])=>s+h.qty*(state.prices[id]||h.lastPrice||h.avg),0);
   const open=entries.reduce((s,[id,h])=>s+h.qty*((state.prices[id]||h.lastPrice||h.avg)-h.avg),0);
+  const fixedOpen=state.fixedTrades.filter(t=>t.status==='open').reduce((s,t)=>s+t.stake,0);
   const realised=state.history.reduce((s,t)=>s+(Number(t.realizedPnl)||0),0);
-  const equity=state.cash+invested,totalPnl=equity-10000;
+  const equity=state.cash+invested+fixedOpen,totalPnl=equity-10000;
   $('paper-equity').textContent=money(state.cash);
   $('paper-pnl').textContent='Total portfolio: '+money(equity)+' · P/L: '+(totalPnl>=0?'+':'')+money(totalPnl);
   $('paper-pnl').style.color=totalPnl>=0?'#83dfad':'#ff91a1';
@@ -566,6 +567,14 @@ document.querySelectorAll("details.module").forEach(d=>d.addEventListener("toggl
    return '<div class="paper-fixed-row"><div><b>'+t.direction.toUpperCase()+' · '+t.symbol+'</b><small>Stake '+money(t.stake)+' · Entry '+money(t.entry)+' · Now '+money(p)+' · '+(move>=0?'+':'')+move.toFixed(3)+'%</small></div><strong class="'+(t.status==='win'?'positive':t.status==='loss'?'negative':'')+'">'+result+'</strong></div>';
   }).join(''):'<div class="paper-empty">No fixed-time positions yet.</div>';
  }
+ async function refreshFixedQuotes(){
+  const open=state.fixedTrades.filter(t=>t.status==='open');if(!open.length)return;
+  const cryptoIds=[...new Set(open.filter(t=>!t.assetId.startsWith('STOCK:')).map(t=>t.assetId))];
+  const stockIds=[...new Set(open.filter(t=>t.assetId.startsWith('STOCK:')).map(t=>t.assetId.slice(6)))];
+  if(cryptoIds.length){try{const r=await fetch(api('prices'),{cache:'no-store'});if(r.ok){const rows=await r.json(),map=new Map(rows.map(x=>[x.symbol,Number(x.price)]));cryptoIds.forEach(id=>{if(map.has(id))state.prices[id]=map.get(id)})}}catch(e){}}
+  await Promise.all(stockIds.map(async id=>{try{const r=await fetch('/api/market-quote?symbol='+encodeURIComponent(id),{cache:'no-store'});if(r.ok){const d=await r.json();if(Number(d.price)>0)state.prices['STOCK:'+id]=Number(d.price)}}catch(e){}}));
+  settleFixedTrades();renderPortfolio();renderFixedTrades();
+ }
  function settleFixedTrades(){
   let changed=false;const now=Date.now();
   state.fixedTrades.forEach(t=>{
@@ -596,7 +605,7 @@ function addAIMessage(role,msg){const box=$('paper-coach-messages'),el=document.
  $('paper-stake').addEventListener('input',updateFixedTicket);
  $('paper-expiry').addEventListener('change',updateFixedTicket);
  $('paper-fixed-submit').addEventListener('click',openFixedTrade);
- setInterval(settleFixedTrades,250);
+ setInterval(settleFixedTrades,250);setInterval(refreshFixedQuotes,3000);
 
  all('[data-paper-window]').forEach(b=>b.addEventListener('click',()=>{state.window=Number(b.dataset.paperWindow);all('[data-paper-window]').forEach(x=>x.classList.toggle('active',x===b));if(state.points.length){const end=state.points[state.points.length-1].time,vis=state.points.filter(x=>x.time>=end-state.window);if(vis.length>1)state.chart.timeScale().setVisibleRange({from:vis[0].time,to:Math.max(end,vis[0].time+1)})}}));
  $('paper-search').addEventListener('input',renderAssets);$('paper-quantity').addEventListener('input',updateTicket);$('paper-submit').addEventListener('click',placeOrder);
