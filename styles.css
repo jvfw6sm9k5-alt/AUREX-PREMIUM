@@ -100,3 +100,37 @@ body{background:#080807;color:var(--aurex-ivory)}
 footer{padding:34px 7%;background:#070706}
 @media(max-width:900px){.hero{grid-template-columns:1fr .8fr;padding-inline:7%}.hero h1{font-size:clamp(58px,8vw,82px)}.hero-emblem{width:36vw;height:36vw}.nav{gap:17px}.section{padding:95px 7%}}
 @media(max-width:680px){.header{height:68px}.hero{display:block;min-height:720px;padding:92px 7% 75px}.hero h1{font-size:clamp(58px,14vw,76px);letter-spacing:-.07em;max-width:540px}.hero-content>p{font-size:13px;max-width:440px}.hero-emblem{position:absolute;width:260px;height:260px;right:-85px;top:46%;opacity:.25}.emblem-letter{font-size:120px}.hero-bottom{left:7%;right:7%;gap:10px}.section{padding:85px 7%}.academy-art{height:220px}.experience{padding-block:90px}.experience-tile{min-height:240px}.support-panel{padding:32px 23px}}
+
+
+/* AUREX Academies — premium programme cards */
+.academies{position:relative;isolation:isolate;overflow:hidden;padding-top:145px;padding-bottom:145px}
+.academies:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(194,151,68,.075),transparent 55%),linear-gradient(90deg,transparent 49.9%,rgba(210,173,98,.035) 50%,transparent 50.1%);pointer-events:none}
+.academies .section-head{align-items:end;margin-bottom:64px}
+.academies .section-head>div{max-width:650px}
+.academies .section-head>p{max-width:310px;padding-bottom:8px}
+.academy-grid{gap:22px;align-items:stretch}
+.academy-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:10px 10px 27px;min-height:465px;overflow:hidden;border:1px solid rgba(210,173,98,.2);background:linear-gradient(155deg,#17150f 0%,#0e0e0c 48%,#090908 100%);transition:transform .55s cubic-bezier(.2,.75,.25,1),border-color .4s,box-shadow .4s}
+.academy-card:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(210,173,98,.08),transparent 35%);opacity:0;transition:opacity .5s;pointer-events:none}
+.academy-card:hover{transform:translateY(-9px);border-color:#c6a35b99;box-shadow:0 28px 85px #0009,0 0 35px #c6a35b0b}
+.academy-card:hover:before{opacity:1}
+.academy-art{height:255px;flex:none;margin-bottom:4px;border:1px solid #ffffff0a;position:relative}
+.academy-art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 48%,rgba(8,8,7,.5));pointer-events:none}
+.art-index{z-index:2;top:17px;left:17px;font-size:9px;letter-spacing:2px}
+.art-word{z-index:2;bottom:17px;left:17px;font-size:8px;letter-spacing:3px}
+.art-trading{background:radial-gradient(ellipse at 50% 55%,#9e783a55,transparent 58%),linear-gradient(145deg,#211b10,#0c0c0a)}
+.art-crypto{background:radial-gradient(circle at 50% 48%,#a17b3c55,transparent 45%),linear-gradient(145deg,#1b180f,#0b0b09)}
+.art-commerce{background:radial-gradient(ellipse at 50% 55%,#9670394a,transparent 55%),linear-gradient(145deg,#20190e,#0b0b09)}
+.candle-chart{height:125px;gap:11px;filter:drop-shadow(0 0 13px #d0aa5a44);transition:transform .55s}
+.academy-card:hover .candle-chart{transform:skewY(-12deg) scale(1.09)}
+.candle-chart i{width:14px;background:linear-gradient(90deg,#9b7739,#e0c276 55%,#9d773a)}
+.coin-symbol{width:116px;height:116px;font-size:74px;border-color:#d9b96d;box-shadow:0 0 0 15px #c6a35b0a,0 0 55px #c6a35b2b;transition:transform .6s}
+.academy-card:hover .coin-symbol{transform:rotate(-9deg) scale(1.06)}
+.store-window{width:165px;height:120px;padding:17px;border-color:#d6b66e;background:linear-gradient(145deg,#201a10,#0e0d0a);box-shadow:14px 14px 0 #c6a35b18,0 0 45px #c6a35b18;transition:transform .5s}
+.academy-card:hover .store-window{transform:translate(-4px,-4px)}
+.card-meta{margin:22px 7px 14px;font-size:8px;letter-spacing:1.7px}
+.academy-card h3{margin:0 7px 11px;font-size:clamp(17px,1.45vw,21px);line-height:1.35;letter-spacing:-.4px}
+.academy-card p{margin:0 7px 23px;min-height:58px;font-size:11px;line-height:1.9;color:#aaa397}
+.card-action{align-self:flex-start;margin:auto 7px 0;padding:0 0 9px 0;font-size:10px;letter-spacing:.2px}
+.card-action:hover{color:#f0d18b;letter-spacing:.5px}
+@media(max-width:900px){.academies{padding-top:100px;padding-bottom:100px}.academy-grid{gap:14px}.academy-art{height:205px}.academy-card{min-height:430px}.academy-card h3{font-size:17px}}
+@media(max-width:680px){.academies{padding-top:85px;padding-bottom:90px}.academies .section-head{margin-bottom:35px}.academy-grid{grid-template-columns:1fr;gap:18px}.academy-card{min-height:0;padding-bottom:26px}.academy-art{height:235px}.academy-card p{min-height:0}.academy-card h3{font-size:21px}}
