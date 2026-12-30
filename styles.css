@@ -52,3 +52,51 @@ html{scroll-behavior:smooth;scroll-padding-top:92px}
 @keyframes aurexRise{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
 @keyframes aurexFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes aurexOrbit{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+
+/* AUREX visual direction — editorial luxury redesign */
+:root{--aurex-gold:#d2ad62;--aurex-ivory:#f4f0e7;--aurex-muted:#aaa397}
+body{background:#080807;color:var(--aurex-ivory)}
+.topline{height:27px;background:linear-gradient(90deg,#b18b45,#e0c27c 48%,#b18b45);letter-spacing:2px}
+.header{height:88px;padding-inline:7.2%;background:rgba(8,8,7,.94)}
+.logo{font-size:22px;letter-spacing:3px}.logo-symbol{width:36px;height:36px;font-size:19px}
+.nav{gap:36px;font-size:12px}.header-actions{gap:23px}.header-cta{padding:15px 19px;font-size:10px;letter-spacing:.3px}
+.hero{min-height:min(790px,calc(100svh - 115px));padding:100px 9% 78px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:3%;background:radial-gradient(ellipse at 76% 48%,rgba(174,132,48,.17),transparent 32%),radial-gradient(ellipse at 52% 100%,rgba(255,255,255,.035),transparent 42%),#080807}
+.hero-content{max-width:690px}.eyebrow{font-size:10px;letter-spacing:3px}
+.hero h1{font-size:clamp(66px,7.5vw,112px);line-height:.91;letter-spacing:-.075em;margin:31px 0 27px;max-width:760px}
+.hero h1 em{color:var(--aurex-gold);display:inline-block}
+.hero-content>p{font-size:14px;line-height:1.95;color:#aaa69d;max-width:490px}
+.hero-buttons{gap:32px;margin-top:36px}.btn-gold{padding:18px 23px;font-size:11px;letter-spacing:.25px;background:linear-gradient(115deg,#b68e49,#e0c477 52%,#b18a43);box-shadow:0 10px 35px #b68e4922}
+.btn-quiet{font-size:11px}.hero-foot{margin-top:52px;font-size:10px}
+.hero-emblem{position:relative;inset:auto;justify-self:center;width:min(34vw,470px);height:min(34vw,470px);margin:0;opacity:1}
+.emblem-outer{width:78%;height:78%;border-color:#d2ad6255;box-shadow:0 0 90px #c6a35b12,inset 0 0 70px #c6a35b08}
+.emblem-inner{width:56%;height:56%;border-color:#d2ad6277;box-shadow:0 0 0 25px #c6a35b08,0 0 0 55px #c6a35b05}
+.emblem-letter{font-size:clamp(125px,14vw,205px);color:#d2ad62;text-shadow:0 0 75px #d2ad6255}
+.hero-emblem:before{content:"PRIVATE LEARNING / GLOBAL ACCESS";position:absolute;top:9%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:8px;letter-spacing:2px;color:#a78a50}
+.hero-emblem:after{content:"01   —   KNOWLEDGE IS AN ASSET";position:absolute;bottom:8%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:8px;letter-spacing:2px;color:#a78a50}
+.hero-bottom{left:9%;right:9%;height:55px;letter-spacing:2.5px}
+.section{padding:125px 9%}
+.manifesto{background:linear-gradient(180deg,#10100e,#0b0b09)}
+.manifesto h2,.section-head h2,.feature h2,.results h2,.support h2,.portal h2{font-size:clamp(43px,5vw,68px);letter-spacing:-.065em}
+.manifesto-grid{gap:12%;margin:35px 0 85px}.manifesto-grid p,.section-head>p,.feature-copy>p,.results-head>p,.support p,.portal p{font-size:13px;line-height:2;color:#aaa69d}
+.stat-strip{padding-top:32px}.stat-strip strong{font-size:38px}.stat-strip span{font-size:10px}
+.academies{background:#090908}
+.section-head{margin-bottom:55px}.section-head h2{margin-top:23px}
+.academy-grid{gap:20px}.academy-card{padding:12px 12px 27px;background:linear-gradient(150deg,#171611,#0d0d0b 62%);border-color:#ffffff18}
+.academy-art{height:255px}.art-trading{background:radial-gradient(ellipse at 50% 60%,#a17a3545,transparent 62%),linear-gradient(145deg,#17150f,#0b0b09)}
+.art-crypto{background:radial-gradient(circle,#a17a3540,transparent 65%),linear-gradient(145deg,#17150f,#0b0b09)}
+.art-commerce{background:radial-gradient(ellipse at 50% 60%,#a17a3538,transparent 62%),linear-gradient(145deg,#17150f,#0b0b09)}
+.academy-card h3{font-size:19px}.academy-card p{font-size:11px;line-height:1.9;color:#a19b90}
+.experience{padding-block:135px;background:radial-gradient(ellipse at 80% 0%,#80602a18,transparent 36%),#0d0c09}
+.experience-head h2{font-size:clamp(48px,6vw,78px);letter-spacing:-.07em}.experience-tile{min-height:310px;padding:35px;background:linear-gradient(145deg,#1a1812,#0d0d0b 70%);border-color:#c6a35b35}
+.experience-tile h3{font-size:21px}.experience-tile p{font-size:13px;line-height:1.9}
+.feature{background:#11110e;gap:10%}.screen{padding:16px;box-shadow:24px 24px 0 #c6a35b12,0 35px 80px #0008}.screen-body{min-height:270px}
+.results{background:radial-gradient(ellipse at 90% 15%,#6a50202a,transparent 38%),#090908}
+.result-card,.results-quote{background:linear-gradient(145deg,#171611,#0c0c0a);border-color:#ffffff20;padding:34px}
+.membership{background:#10100e}.price-card{padding:34px 29px;min-height:305px;background:linear-gradient(145deg,#171611,#0b0b09)}
+.price-card h3{font-size:22px}.price-card p{font-size:11px;line-height:1.9}
+.support-panel{padding:62px;background:radial-gradient(ellipse at 90% 0%,#9b753022,transparent 40%),linear-gradient(135deg,#1b1810,#0b0b09);border-color:#a3834b66}
+.portal{background:radial-gradient(ellipse at center,#87652b24,transparent 58%),#090908}
+footer{padding:34px 7%;background:#070706}
+@media(max-width:900px){.hero{grid-template-columns:1fr .8fr;padding-inline:7%}.hero h1{font-size:clamp(58px,8vw,82px)}.hero-emblem{width:36vw;height:36vw}.nav{gap:17px}.section{padding:95px 7%}}
+@media(max-width:680px){.header{height:68px}.hero{display:block;min-height:720px;padding:92px 7% 75px}.hero h1{font-size:clamp(58px,14vw,76px);letter-spacing:-.07em;max-width:540px}.hero-content>p{font-size:13px;max-width:440px}.hero-emblem{position:absolute;width:260px;height:260px;right:-85px;top:46%;opacity:.25}.emblem-letter{font-size:120px}.hero-bottom{left:7%;right:7%;gap:10px}.section{padding:85px 7%}.academy-art{height:220px}.experience{padding-block:90px}.experience-tile{min-height:240px}.support-panel{padding:32px 23px}}
